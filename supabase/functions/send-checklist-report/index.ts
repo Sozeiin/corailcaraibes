@@ -108,6 +108,25 @@ const handler = async (req: Request): Promise<Response> => {
     console.log('=== GENERATING COMPLETE REPORT ===');
     const htmlReport = generateHTMLReport(checklist, boatName, customerName, type, baseTimezone);
 
+    // Dossier complet (état des lieux + certificat de signature électronique) en pièce jointe
+    let dossierAttachment: { filename: string; content: string } | null = null;
+    try {
+      const r = await fetch(`${supabaseUrl}/functions/v1/generate-checklist-pdf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${supabaseKey}`, apikey: supabaseKey ?? '' },
+        body: JSON.stringify({ checklistId, customerName, type }),
+      });
+      const j = await r.json();
+      if (j?.html) {
+        const bytes = new TextEncoder().encode(j.html);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        dossierAttachment = { filename: `dossier-${type}-${(boatName || 'bateau').replace(/[^a-z0-9]+/gi, '-')}.html`, content: btoa(bin) };
+      }
+    } catch (e) {
+      console.error('Dossier attachment failed:', e);
+    }
+
     console.log('About to send email...');
     console.log('From: Marina Reports <service.technique@corail.corailapp.fr>');
     console.log('To:', recipientEmail);
@@ -118,6 +137,7 @@ const handler = async (req: Request): Promise<Response> => {
       to: [recipientEmail],
       subject: `Rapport ${type === 'checkin' ? 'Check-in' : 'Check-out'} - ${boatName}`,
       html: htmlReport,
+      attachments: dossierAttachment ? [dossierAttachment] : undefined,
     });
 
     console.log('=== RESEND RESPONSE ===');

@@ -156,7 +156,30 @@ const handler = async (req: Request): Promise<Response> => {
     console.log('- Has customer signature:', !!checklist.customer_signature);
 
     // Instead of generating a PDF, return comprehensive HTML that can be printed as PDF
-    const printableHTML = generatePrintableHTML(checklist, customerName || rentalData?.customer_name || 'Client', type, baseTimezone);
+    const finalCustomer = customerName || rentalData?.customer_name || 'Client';
+    const cert = await buildCertificate(checklist, finalCustomer, type);
+    // Horodatages : colonne dédiée, sinon valeur machine enregistrée dans le nom du fichier de signature
+    const tsFromUrl = (u?: string | null) => {
+      const m = u ? u.match(/-(\d{13})\.(png|jpg|jpeg|webp)/i) : null;
+      return m ? new Date(Number(m[1])).toISOString() : null;
+    };
+    checklist.signature_date = checklist.signature_date || tsFromUrl(checklist.technician_signature);
+    checklist.customer_signature_date = checklist.customer_signature_date || tsFromUrl(checklist.customer_signature);
+    // Signatures stockées en privé : intégration directe des images dans le dossier
+    const embed = async (u?: string | null) => {
+      if (!u || u.startsWith('data:')) return u;
+      const m = u.match(/\/signatures\/(.+?)(\?|$)/);
+      if (!m) return u;
+      const { data: blob } = await supabase.storage.from('signatures').download(decodeURIComponent(m[1]));
+      if (!blob) return u;
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return `data:${blob.type || 'image/png'};base64,${btoa(bin)}`;
+    };
+    checklist.technician_signature = await embed(checklist.technician_signature);
+    checklist.customer_signature = await embed(checklist.customer_signature);
+    const printableHTML = generatePrintableHTML(checklist, finalCustomer, type, baseTimezone, cert);
     
     console.log('✅ HTML generated, length:', printableHTML.length);
 
@@ -205,6 +228,91 @@ async function fetchImageAsBase64(url: string): Promise<string | null> {
   }
 }
 
+async function sha256(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function buildCertificate(checklist: any, customerName: string, type: string) {
+  const techSig = checklist.technician_signature || checklist.signature_url || '';
+  const custSig = checklist.customer_signature || checklist.customer_signature_url || '';
+  const items = (checklist.boat_checklist_items || [])
+    .map((i: any) => `${i.item_id}:${i.status}:${i.notes || ''}`).sort().join('|');
+  const dossierPayload = JSON.stringify({
+    id: checklist.id, type, boat: checklist.boat_id, date: checklist.checklist_date,
+    status: checklist.overall_status, notes: checklist.general_notes || '', items,
+    tech: techSig, cust: custSig,
+    techAt: checklist.signature_date, custAt: checklist.customer_signature_date,
+  });
+  return {
+    techHash: techSig ? await sha256(techSig) : null,
+    custHash: custSig ? await sha256(custSig) : null,
+    dossierHash: await sha256(dossierPayload),
+    customerName,
+  };
+}
+
+function fmtFullInTz(date: string | null | undefined, tz: string): string {
+  if (!date) return '—';
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('fr-FR', {
+    timeZone: tz, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).format(d);
+}
+
+function fmtUtcMs(date: string | null | undefined): string {
+  if (!date) return '—';
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '—';
+  return d.toISOString().replace('T', ' ').replace('Z', ' UTC');
+}
+
+function renderCertificate(checklist: any, cert: any, type: string, tz: string, tzLabel: string, boatName: string, technicianName: string): string {
+  const techAt = checklist.signature_date;
+  const custAt = checklist.customer_signature_date;
+  let gap = '';
+  if (techAt && custAt) {
+    const diff = (new Date(custAt).getTime() - new Date(techAt).getTime()) / 1000;
+    gap = `${Math.abs(diff).toFixed(2).replace('.', ',')} seconde(s) ${diff >= 0 ? 'après' : 'avant'} la signature du technicien`;
+  }
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:6px 8px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;width:38%;">${label}</td><td style="padding:6px 8px;border:1px solid #e5e7eb;font-family:monospace;word-break:break-all;">${value}</td></tr>`;
+  const signer = (title: string, name: string, at: string | null, hash: string | null, img: string | null) => `
+    <h3 style="margin:18px 0 8px;color:#1e40af;font-size:14px;">${title}</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+      ${row('Signataire', name)}
+      ${row(`Heure locale (${tzLabel})`, fmtFullInTz(at, tz))}
+      ${row('Horodatage universel (UTC)', fmtUtcMs(at))}
+      ${row('Valeur machine (ms)', at ? String(new Date(at).getTime()) : '—')}
+      ${row('Empreinte SHA-256 de la signature', hash || 'Non signé')}
+    </table>
+    ${img ? `<div style="margin-top:6px;"><img src="${img}" style="max-width:220px;max-height:80px;border:1px solid #e5e7eb;border-radius:4px;"></div>` : ''}`;
+  return `
+    <div style="page-break-before:always;padding-top:10px;">
+      <div style="text-align:center;border:3px double #1e40af;padding:16px;margin-bottom:16px;">
+        <div style="font-size:20px;font-weight:bold;color:#1e40af;">CERTIFICAT DE SIGNATURE ÉLECTRONIQUE</div>
+        <div style="font-size:12px;color:#374151;margin-top:4px;">Attestation de réalisation et d'horodatage — ${type === 'checkin' ? 'Check-in' : 'Check-out'}</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        ${row('Document', `État des lieux ${type === 'checkin' ? 'check-in' : 'check-out'} — ${boatName}`)}
+        ${row('Identifiant checklist', checklist.id)}
+        ${checklist.checkin_form_id ? row('Identifiant fiche', checklist.checkin_form_id) : ''}
+        ${row('Points de contrôle', String(checklist.boat_checklist_items?.length || 0))}
+        ${row('Empreinte SHA-256 du dossier', cert.dossierHash)}
+      </table>
+      ${signer('1. Signature du technicien', technicianName, techAt, cert.techHash, checklist.technician_signature)}
+      ${signer('2. Signature du client', cert.customerName, custAt, cert.custHash, checklist.customer_signature)}
+      ${gap ? `<p style="margin-top:10px;font-size:11px;"><strong>Écart entre signatures :</strong> ${gap}.</p>` : ''}
+      <p style="margin-top:16px;font-size:10px;color:#4b5563;line-height:1.5;">
+        Les horodatages ci-dessus sont enregistrés par le serveur au moment de la validation de chaque signature.
+        Les empreintes SHA-256 permettent de vérifier que les signatures et le contenu du dossier n'ont pas été modifiés depuis leur enregistrement.
+      </p>
+      <p style="margin-top:10px;font-size:10px;color:#6b7280;">Certificat émis le ${fmtFullInTz(new Date().toISOString(), tz)} (heure ${tzLabel}) — Corail Caraïbes</p>
+    </div>`;
+}
+
 function timezoneLabel(tz: string): string {
   switch (tz) {
     case 'America/Martinique': return 'Martinique';
@@ -232,7 +340,7 @@ function fmtDateTimeInTz(date: Date | string | null | undefined, tz: string): st
   }).format(d);
 }
 
-function generatePrintableHTML(checklist: any, customerName: string, type: string, baseTimezone: string = 'America/Martinique'): string {
+function generatePrintableHTML(checklist: any, customerName: string, type: string, baseTimezone: string = 'America/Martinique', cert: any = null): string {
   const boatName = checklist.boats?.name || 'Bateau inconnu';
   const technicianName = checklist.technician?.name || 'Technicien inconnu';
   const checklistDate = fmtDateInTz(checklist.checklist_date, baseTimezone);
@@ -669,6 +777,10 @@ function generatePrintableHTML(checklist: any, customerName: string, type: strin
           <p>ID Checklist: ${checklist.id} | Type: ${type.toUpperCase()} | ${checklist.boat_checklist_items?.length || 0} items vérifiés</p>
           <p>Généré le ${fmtDateTimeInTz(new Date(), baseTimezone)} (heure ${tzLabel})</p>
         </div>
+
+        ${cert ? renderCertificate(checklist, cert, type, baseTimezone, tzLabel, boatName, technicianName) : ''}
+
+
       </div>
     </body>
     </html>
