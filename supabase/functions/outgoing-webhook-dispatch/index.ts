@@ -49,7 +49,15 @@ async function buildPayload(admin: Admin, event: string, formId: string, snapsho
     };
   }
 
-  const { checkin, checkout } = await buildFormInspections(admin, form as FormRow);
+  const built = await buildFormInspections(admin, form as FormRow);
+  // Corps léger : une seule liste de points de contrôle (pas d'alias dupliqués).
+  const slim = (i: typeof built.checkin) => {
+    if (!i) return null;
+    const { checklist_items: _a, checklistItems: _b, item_details: _c, item_summary: _d, ...rest } = i;
+    return rest;
+  };
+  const checkin = slim(built.checkin);
+  const checkout = slim(built.checkout);
   return {
     event,
     checkin_form_id: form.id,
