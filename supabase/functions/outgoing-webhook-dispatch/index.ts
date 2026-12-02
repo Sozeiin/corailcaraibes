@@ -65,6 +65,10 @@ async function buildPayload(admin: Admin, event: string, formId: string, snapsho
     status: form.status,
     checkin_inspection: checkin,
     checkout_inspection: checkout,
+    // Dossiers complets (état des lieux + certificat de signature) à classer dans les documents de la réservation.
+    documents: ([['checkin', checkin?.dossier], ['checkout', checkout?.dossier]] as const)
+      .filter(([, d]) => !!d)
+      .map(([t, d]) => ({ ...d, booking_id: form.marevo_booking_id, inspection_type: t })),
     dates: {
       checkin: checkin?.completed_at ?? form.used_at ?? form.planned_start_date,
       checkout: checkout?.completed_at ?? form.planned_end_date,

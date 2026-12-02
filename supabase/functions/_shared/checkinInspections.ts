@@ -38,6 +38,53 @@ async function photoUrl(admin: Admin, value: string | null): Promise<string | nu
   return data?.signedUrl ?? value;
 }
 
+const DOSSIER_BUCKET = 'checklist-dossiers';
+
+/**
+ * Dossier complet (état des lieux + certificat de signature en dernière page),
+ * généré une seule fois par checklist signée puis conservé dans le stockage.
+ * Renvoie un lien de téléchargement valable 7 jours.
+ */
+async function dossierDocument(
+  admin: Admin,
+  c: { id: string; checklist_type: string | null; customer_name: string | null; created_at: string },
+) {
+  const type = (c.checklist_type ?? '').includes('checkout') ? 'checkout' : 'checkin';
+  const path = `${c.id}.html`;
+  const sign = async () => (await admin.storage.from(DOSSIER_BUCKET).createSignedUrl(path, SIGNED_URL_TTL)).data?.signedUrl ?? null;
+  let url = await sign();
+  if (!url) {
+    try {
+      const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+      const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-checklist-pdf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, apikey: key },
+        body: JSON.stringify({ checklistId: c.id, customerName: c.customer_name ?? '', type }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const j = await r.json().catch(() => null);
+      if (!j?.html) return null;
+      await admin.storage.from(DOSSIER_BUCKET).upload(path, new Blob([j.html], { type: 'text/html;charset=utf-8' }), {
+        contentType: 'text/html;charset=utf-8', upsert: true,
+      });
+      url = await sign();
+    } catch (e) {
+      console.error('dossier generation failed', c.id, e);
+      return null;
+    }
+  }
+  if (!url) return null;
+  const day = (c.created_at ?? '').slice(0, 10);
+  return {
+    document_type: 'inspection_dossier',
+    title: `Dossier complet ${type === 'checkout' ? 'check-out' : 'check-in'} avec certificat de signature électronique`,
+    file_name: `Dossier_${type}_${day}_${c.id.slice(0, 8)}.html`,
+    mime_type: 'text/html',
+    file_url: url,
+    url_expires_in_seconds: SIGNED_URL_TTL,
+  };
+}
+
 export async function buildFormInspections(admin: Admin, form: FormRow) {
   // 1. Locations liées à la fiche.
   let { data: rentals } = await admin
@@ -142,8 +189,10 @@ export async function buildFormInspections(admin: Admin, form: FormRow) {
     };
     const techSignedAt = c.signature_date ?? tsFromUrl(c.technician_signature) ?? c.created_at;
     const custSignedAt = c.customer_signature_date ?? tsFromUrl(c.customer_signature) ?? c.created_at;
-    const [techUrl, custUrl] = await Promise.all([
+    const signed = !!(c.signature_url ?? c.technician_signature) && !!(c.customer_signature_url ?? c.customer_signature);
+    const [techUrl, custUrl, dossier] = await Promise.all([
       signatureUrl(admin, c.signature_url ?? c.technician_signature), signatureUrl(admin, c.customer_signature_url ?? c.customer_signature),
+      signed ? dossierDocument(admin, c) : Promise.resolve(null),
     ]);
     return {
       id: c.id,
@@ -160,6 +209,8 @@ export async function buildFormInspections(admin: Admin, form: FormRow) {
         technician: { name: c.technician_name, signed_at: techSignedAt, url: techUrl },
         customer: { name: c.customer_name, signed_at: custSignedAt, url: custUrl },
       },
+      dossier,
+      dossier_url: dossier?.file_url ?? null,
       item_summary: summary,
       summary,
       items,

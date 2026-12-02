@@ -110,3 +110,27 @@ Chaque envoi est un POST JSON avec le secret dans `?token=` et l'en-tête `x-web
 Corps : `event`, `checkin_form_id`, `booking_id`, `status`, `checkin_inspection`, `checkout_inspection`,
 `dates { checkin, checkout }`, `sent_at`. Signatures et photos sont des URL signées (7 jours), jamais du base64.
 En cas de code non 2xx : 3 nouvelles tentatives (2 s, 5 s, 10 s). Journal : table `outgoing_webhook_deliveries`.
+
+## Dossier complet signé (état des lieux + certificat de signature électronique)
+
+Dès qu'une fiche check-in ou check-out est signée par le technicien et le client, Corail produit le dossier complet
+(tous les points de contrôle + certificat horodaté en dernière page). Il est fourni :
+
+- dans chaque inspection (`checkin_inspection.dossier`, `checkout_inspection.dossier`, raccourci `dossier_url`) de l'API de lecture et des webhooks ;
+- dans le tableau `documents` des webhooks `checkin_completed` / `checkout_completed`.
+
+```json
+"documents": [{
+  "booking_id": "6a895b1081166da443b24823",
+  "inspection_type": "checkout",
+  "document_type": "inspection_dossier",
+  "title": "Dossier complet check-out avec certificat de signature électronique",
+  "file_name": "Dossier_checkout_2026-09-11_1363f8ea.html",
+  "mime_type": "text/html",
+  "file_url": "https://…/storage/v1/object/sign/checklist-dossiers/…",
+  "url_expires_in_seconds": 604800
+}]
+```
+
+Le lien expire au bout de 7 jours : Marevo Booking doit **télécharger le fichier à réception** et le classer dans les
+documents de la réservation (`booking_id`). Le fichier s'ouvre dans un navigateur et s'imprime en PDF.

@@ -4,3 +4,4 @@
 - Outgoing webhooks are fired by DB triggers via `emit_outgoing_webhook` (pg_net, async, exceptions swallowed) so a delivery failure can never block finishing a form.
 - Trigger → dispatcher calls authenticate with the internal token in `outgoing_webhook_internal` (service role only); app calls use the user's JWT and a staff-role check.
 - Checkout checklists are often saved without `rental_id`; inspection lookup falls back to the boat's first checkout after the form's check-in and before the next check-in.
+- Signed check-in/check-out dossiers are generated once per checklist and cached in private bucket `checklist-dossiers`; Marevo receives a 7-day signed link (`documents` / `dossier`) and must store the file itself.
