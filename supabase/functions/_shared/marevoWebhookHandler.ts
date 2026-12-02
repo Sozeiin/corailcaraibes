@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import { adminClient, getConfig, logSync } from './marevo.ts';
+import { buildFormInspections } from './checkinInspections.ts';
 import { applyBooking, cancelBooking, resolveBoat, type NormalizedBooking } from './marevoBooking.ts';
 
 /**
@@ -334,129 +335,8 @@ export async function handleMarevoWebhook(req: Request): Promise<Response> {
       const checkinDone = form.status === 'used' || form.status === 'completed';
 
       // ---- Inspections techniques (check-in / check-out) réalisées ----
-      let { data: rentals } = await admin
-        .from('boat_rentals')
-        .select('id')
-        .eq('marevo_checkin_form_id', form.id);
-      if (!rentals?.length && form.boat_id) {
-        // Legacy and out-of-date check-ins may not have the form link. Match the
-        // rental itself rather than filtering checklists by their execution date:
-        // an inspection can legitimately happen before/after the planned dates.
-        const { data: matchingRentals } = await admin
-          .from('boat_rentals')
-          .select('id, marevo_checkin_form_id')
-          .eq('boat_id', form.boat_id)
-          .lte('start_date', form.planned_end_date)
-          .gte('end_date', form.planned_start_date)
-          .order('created_at', { ascending: false })
-          .limit(1);
-        rentals = matchingRentals ?? [];
-
-        const matchedRental = rentals[0];
-        if (matchedRental && !matchedRental.marevo_checkin_form_id) {
-          await admin
-            .from('boat_rentals')
-            .update({ marevo_checkin_form_id: form.id })
-            .eq('id', matchedRental.id);
-        }
-      }
-      const rentalIds = (rentals ?? []).map((r: { id: string }) => r.id);
-
-      let checklists: any[] = [];
-      if (rentalIds.length) {
-        const { data } = await admin
-          .from('boat_checklists')
-          .select('id, checklist_type, checklist_date, overall_status, general_notes, technician_name, customer_name, signature_url, customer_signature_url, created_at')
-          .in('rental_id', rentalIds)
-          .order('created_at', { ascending: true });
-        checklists = data ?? [];
-      }
-      if (!checklists.length && form.boat_id) {
-        // Last-resort lookup around the actual completion time. Do not use only
-        // planned dates: early/late inspections are valid business cases.
-        const completedAt = form.updated_at ?? form.planned_start_date;
-        const windowStart = new Date(new Date(completedAt).getTime() - 48 * 60 * 60 * 1000).toISOString();
-        const windowEnd = new Date(new Date(completedAt).getTime() + 48 * 60 * 60 * 1000).toISOString();
-        const { data } = await admin
-          .from('boat_checklists')
-          .select('id, checklist_type, checklist_date, overall_status, general_notes, technician_name, customer_name, signature_url, customer_signature_url, created_at')
-          .eq('boat_id', form.boat_id)
-          .gte('created_at', windowStart)
-          .lte('created_at', windowEnd)
-          .order('created_at', { ascending: true });
-        checklists = data ?? [];
-      }
-
-      type InspectionItem = {
-        id: string;
-        item_id: string;
-        name: string;
-        label: string;
-        category: string;
-        status: string;
-        notes: string | null;
-        photo_url: string | null;
-        is_required: boolean;
-        display_order: number;
-      };
-      const itemSummaryByChecklist: Record<string, { total: number; ok: number; needs_repair: number; not_checked: number }> = {};
-      const itemDetailsByChecklist: Record<string, InspectionItem[]> = {};
-      if (checklists.length) {
-        const { data: items } = await admin
-          .from('boat_checklist_items')
-          .select('checklist_id, item_id, status, notes, photo_url, checklist_items!boat_checklist_items_item_id_fkey(id, name, category, is_required, display_order)')
-          .in('checklist_id', checklists.map((c) => c.id));
-        for (const it of items ?? []) {
-          const definition = Array.isArray(it.checklist_items) ? it.checklist_items[0] : it.checklist_items;
-          const bucket = itemSummaryByChecklist[it.checklist_id] ??= { total: 0, ok: 0, needs_repair: 0, not_checked: 0 };
-          bucket.total += 1;
-          if (it.status === 'ok') bucket.ok += 1;
-          else if (it.status === 'needs_repair') bucket.needs_repair += 1;
-          else bucket.not_checked += 1;
-
-          const detailBucket = itemDetailsByChecklist[it.checklist_id] ??= [];
-          detailBucket.push({
-            id: it.item_id,
-            item_id: it.item_id,
-            name: definition?.name ?? 'Point de contrôle',
-            label: definition?.name ?? 'Point de contrôle',
-            category: definition?.category ?? 'Autre',
-            status: it.status ?? 'not_checked',
-            notes: it.notes ?? null,
-            photo_url: it.photo_url ?? null,
-            is_required: definition?.is_required ?? false,
-            display_order: definition?.display_order ?? 0,
-          });
-        }
-      }
-
-      const inspections = checklists.map((c) => {
-        const detailedItems = (itemDetailsByChecklist[c.id] ?? []).sort((a, b) =>
-          a.category.localeCompare(b.category) || a.display_order - b.display_order
-        );
-        const itemSummary = itemSummaryByChecklist[c.id] ?? { total: 0, ok: 0, needs_repair: 0, not_checked: 0 };
-        return {
-          id: c.id,
-          type: c.checklist_type ?? 'checkin',
-          date: c.checklist_date ?? c.created_at,
-          completed_at: c.created_at,
-          overall_status: c.overall_status,
-          technician_name: c.technician_name,
-          customer_name: c.customer_name,
-          general_notes: c.general_notes,
-          has_technician_signature: !!c.signature_url,
-          has_customer_signature: !!c.customer_signature_url,
-          item_summary: itemSummary,
-          summary: itemSummary,
-          items: detailedItems,
-          checklist_items: detailedItems,
-          checklistItems: detailedItems,
-          item_details: detailedItems,
-        };
-      });
-
-      const checkinInspection = inspections.find((i) => (i.type ?? '').includes('checkin')) ?? null;
-      const checkoutInspection = inspections.find((i) => (i.type ?? '').includes('checkout')) ?? null;
+      const { inspections, checkin: checkinInspection, checkout: checkoutInspection } =
+        await buildFormInspections(admin, form);
 
       // Keep canonical fields plus common aliases used by Marevo Booking
       // function versions, so status refresh remains backward-compatible.
@@ -472,7 +352,8 @@ export async function handleMarevoWebhook(req: Request): Promise<Response> {
         boat_id: form.boat_id,
         planned_start_date: form.planned_start_date,
         planned_end_date: form.planned_end_date,
-        updated_at: form.updated_at,
+        updated_at: [form.updated_at, checkoutInspection?.completed_at, checkinInspection?.completed_at]
+          .filter((v): v is string => !!v).sort().pop() ?? form.updated_at,
         has_inspection: inspections.length > 0,
         inspections_count: inspections.length,
         inspections,
