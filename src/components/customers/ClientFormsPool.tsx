@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Calendar, User, AlertCircle, Anchor, MoreVertical, Edit, Trash2, Check, Search } from 'lucide-react';
+import { Calendar, User, AlertCircle, Anchor, MoreVertical, Edit, Trash2, Check, Search, Send } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { format, isPast, isToday, isTomorrow } from 'date-fns';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { EditFormDialog } from '@/components/checkin/EditFormDialog';
 import { formatDateInTimezone } from '@/lib/dateUtils';
+import { resendCheckinEvent } from '@/lib/outgoingWebhooks';
 
 export function ClientFormsPool() {
   const { user } = useAuth();
@@ -257,6 +258,11 @@ export function ClientFormsPool() {
                           </DropdownMenuItem>
                         )}
                         
+                        <DropdownMenuItem onClick={() => resendCheckinEvent(form.id)}>
+                          <Send className="mr-2 h-4 w-4" />
+                          Renvoyer l'événement
+                        </DropdownMenuItem>
+
                         <DropdownMenuSeparator />
                         
                         <DropdownMenuItem 

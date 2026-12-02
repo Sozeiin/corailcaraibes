@@ -16,15 +16,17 @@ export type FormRow = {
 };
 
 const CHECKLIST_COLUMNS =
-  'id, rental_id, checklist_type, checklist_date, overall_status, general_notes, technician_name, customer_name, signature_url, customer_signature_url, signature_date, customer_signature_date, created_at';
+  'id, rental_id, checklist_type, checklist_date, overall_status, general_notes, technician_name, customer_name, signature_url, customer_signature_url, technician_signature, customer_signature, signature_date, customer_signature_date, created_at';
 
 const SIGNED_URL_TTL = 60 * 60 * 24 * 7; // 7 jours
 
 async function signatureUrl(admin: Admin, value: string | null): Promise<string | null> {
   if (!value) return null;
   if (value.startsWith('data:')) return null; // jamais de base64 dans les réponses
-  if (/^https?:\/\//i.test(value)) return value;
-  const { data } = await admin.storage.from('signatures').createSignedUrl(value, SIGNED_URL_TTL);
+  const m = value.match(/\/signatures\/(.+?)(\?|$)/);
+  const path = m ? decodeURIComponent(m[1]) : /^https?:\/\//i.test(value) ? null : value;
+  if (!path) return value;
+  const { data } = await admin.storage.from('signatures').createSignedUrl(path, SIGNED_URL_TTL);
   return data?.signedUrl ?? null;
 }
 
@@ -134,8 +136,14 @@ export async function buildFormInspections(admin: Admin, form: FormRow) {
     const items = (details[c.id] ?? []).sort((a, b) =>
       a.category.localeCompare(b.category) || a.display_order - b.display_order);
     const summary = summaries[c.id] ?? { total: 0, ok: 0, needs_repair: 0, not_checked: 0 };
+    const tsFromUrl = (u?: string | null) => {
+      const mm = u ? u.match(/-(\d{13})\.(png|jpg|jpeg|webp)/i) : null;
+      return mm ? new Date(Number(mm[1])).toISOString() : null;
+    };
+    const techSignedAt = c.signature_date ?? tsFromUrl(c.technician_signature) ?? c.created_at;
+    const custSignedAt = c.customer_signature_date ?? tsFromUrl(c.customer_signature) ?? c.created_at;
     const [techUrl, custUrl] = await Promise.all([
-      signatureUrl(admin, c.signature_url), signatureUrl(admin, c.customer_signature_url),
+      signatureUrl(admin, c.signature_url ?? c.technician_signature), signatureUrl(admin, c.customer_signature_url ?? c.customer_signature),
     ]);
     return {
       id: c.id,
@@ -146,11 +154,11 @@ export async function buildFormInspections(admin: Admin, form: FormRow) {
       technician_name: c.technician_name,
       customer_name: c.customer_name,
       general_notes: c.general_notes,
-      has_technician_signature: !!c.signature_url,
-      has_customer_signature: !!c.customer_signature_url,
+      has_technician_signature: !!(c.signature_url ?? c.technician_signature),
+      has_customer_signature: !!(c.customer_signature_url ?? c.customer_signature),
       signatures: {
-        technician: { name: c.technician_name, signed_at: c.signature_date ?? c.created_at, url: techUrl },
-        customer: { name: c.customer_name, signed_at: c.customer_signature_date ?? c.created_at, url: custUrl },
+        technician: { name: c.technician_name, signed_at: techSignedAt, url: techUrl },
+        customer: { name: c.customer_name, signed_at: custSignedAt, url: custUrl },
       },
       item_summary: summary,
       summary,

@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Settings as SettingsIcon, Building, Users, CheckSquare, Wrench, Package, User, Plug } from 'lucide-react';
 import { MarevoIntegrationSettings } from '@/components/settings/MarevoIntegrationSettings';
+import { OutgoingWebhooksSettings } from '@/components/settings/OutgoingWebhooksSettings';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileCapacitor } from '@/hooks/useMobileCapacitor';
 import { BaseSettings } from '@/components/settings/BaseSettings';
@@ -36,7 +37,8 @@ export default function Settings() {
       baseTabs.push(
         { id: 'base', label: 'Bases', component: BaseSettings, icon: Building },
         { id: 'users', label: 'Utilisateurs', component: UserSettings, icon: Users },
-        { id: 'maintenance-integration', label: 'Marevo', component: MarevoIntegrationSettings, icon: Plug }
+        { id: 'maintenance-integration', label: 'Marevo', component: MarevoIntegrationSettings, icon: Plug },
+        { id: 'outgoing-webhooks', label: 'Webhooks', component: OutgoingWebhooksSettings, icon: Plug }
       );
     }
 
