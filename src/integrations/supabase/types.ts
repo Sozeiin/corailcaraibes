@@ -2998,6 +2998,110 @@ export type Database = {
           },
         ]
       }
+      outgoing_webhook_deliveries: {
+        Row: {
+          attempt: number
+          checkin_form_id: string | null
+          created_at: string
+          error: string | null
+          event: string
+          id: string
+          is_test: boolean
+          payload: Json | null
+          response_body: string | null
+          status_code: number | null
+          success: boolean
+          webhook_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt?: number
+          checkin_form_id?: string | null
+          created_at?: string
+          error?: string | null
+          event: string
+          id?: string
+          is_test?: boolean
+          payload?: Json | null
+          response_body?: string | null
+          status_code?: number | null
+          success?: boolean
+          webhook_id?: string | null
+        }
+        Update: {
+          attempt?: number
+          checkin_form_id?: string | null
+          created_at?: string
+          error?: string | null
+          event?: string
+          id?: string
+          is_test?: boolean
+          payload?: Json | null
+          response_body?: string | null
+          status_code?: number | null
+          success?: boolean
+          webhook_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outgoing_webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "outgoing_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outgoing_webhook_internal: {
+        Row: {
+          dispatch_token: string
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          dispatch_token?: string
+          singleton?: boolean
+        }
+        Update: {
+          dispatch_token?: string
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      outgoing_webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          events: string[]
+          id: string
+          name: string
+          secret: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          name?: string
+          secret: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          name?: string
+          secret?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       planning_activities: {
         Row: {
           activity_type: Database["public"]["Enums"]["activity_type"]
@@ -6109,6 +6213,10 @@ export type Database = {
       delete_boat_cascade: { Args: { boat_id_param: string }; Returns: Json }
       delete_user_cascade: {
         Args: { user_id_param: string }
+        Returns: undefined
+      }
+      emit_outgoing_webhook: {
+        Args: { p_event: string; p_form_id: string; p_snapshot?: Json }
         Returns: undefined
       }
       evaluate_weather_for_maintenance: {
