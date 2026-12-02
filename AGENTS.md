@@ -1,0 +1,6 @@
+# Project rules
+
+- Check-in/check-out inspection payloads are built only in `supabase/functions/_shared/checkinInspections.ts`; the read API and outgoing webhooks both use it so they never diverge.
+- Outgoing webhooks are fired by DB triggers via `emit_outgoing_webhook` (pg_net, async, exceptions swallowed) so a delivery failure can never block finishing a form.
+- Trigger → dispatcher calls authenticate with the internal token in `outgoing_webhook_internal` (service role only); app calls use the user's JWT and a staff-role check.
+- Checkout checklists are often saved without `rental_id`; inspection lookup falls back to the boat's first checkout after the form's check-in and before the next check-in.

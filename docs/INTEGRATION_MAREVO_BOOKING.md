@@ -101,3 +101,12 @@ Alias compatibles fournis : `checklist_items`, `checklistItems`, `item_details`,
 
 Corail pousse `checkin.completed` et `checkout.completed` vers l'URL Marevo configurée, avec
 `checkin_form_id` + le `booking_id` Marevo, la clé `mk_…` en `x-api-key`. Journalisé dans `marevo_sync_log`.
+
+## 6. Webhooks sortants (Corail → Marevo Booking)
+
+Configurés dans Paramètres → Webhooks (table `outgoing_webhooks` : url, secret, events, active).
+Événements : `checkin_started`, `checkin_completed`, `checkout_completed`, `checkin_deleted`.
+Chaque envoi est un POST JSON avec le secret dans `?token=` et l'en-tête `x-webhook-secret`.
+Corps : `event`, `checkin_form_id`, `booking_id`, `status`, `checkin_inspection`, `checkout_inspection`,
+`dates { checkin, checkout }`, `sent_at`. Signatures et photos sont des URL signées (7 jours), jamais du base64.
+En cas de code non 2xx : 3 nouvelles tentatives (2 s, 5 s, 10 s). Journal : table `outgoing_webhook_deliveries`.
