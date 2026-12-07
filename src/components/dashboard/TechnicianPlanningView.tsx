@@ -127,7 +127,7 @@ export function TechnicianPlanningView() {
       } = await supabase.from('interventions').select(`
           id, title, description, scheduled_date, scheduled_time, status, intervention_type,
           boats(id, name, model)
-        `).eq('technician_id', user.id).eq('scheduled_date', dayYmd).order('scheduled_date');
+        `).eq('technician_id', user.id).eq('scheduled_date', dayYmd).not('status', 'in', '(completed,cancelled)').order('scheduled_date');
       if (interventionsError) throw interventionsError;
 
       // Fetch preparations (exclude completed ones and those with 'ready' checklist status)
