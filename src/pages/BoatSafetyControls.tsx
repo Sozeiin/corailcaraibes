@@ -18,6 +18,12 @@ export const BoatSafetyControls = () => {
     dependencies: [boatId]
   });
 
+  const { data: boats = [] } = useOfflineData<any>({
+    table: 'boats'
+  });
+
+  const boat = boats.find((b: any) => b.id === boatId);
+
   const engineComponents: EngineComponent[] = components
     .filter((c: any) => c.boat_id === boatId && c.component_type?.toLowerCase().includes('moteur'))
     .map((c: any) => ({
@@ -50,7 +56,14 @@ export const BoatSafetyControls = () => {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Shield className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold">Contrôles de Sécurité</h1>
+            <div>
+              <h1 className="text-2xl font-bold">{boat?.name || 'Contrôles de Sécurité'}</h1>
+              <p className="text-sm text-muted-foreground">
+                {boat?.model
+                  ? `Contrôles de sécurité · ${boat.model}${boat.year ? ` (${boat.year})` : ''}`
+                  : 'Contrôles de sécurité'}
+              </p>
+            </div>
           </div>
           {engineComponents.length > 0 && (
             <div className="flex items-center gap-2 px-3 py-1 bg-muted/50 rounded-lg">
