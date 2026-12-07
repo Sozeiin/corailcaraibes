@@ -28,11 +28,7 @@ export default function CheckIn() {
           </h1>
         </div>
         
-        {showFullInterface && (
-          <CheckinFormsManager />
-        )}
-        
-        {showHybridInterface && (
+        {(showFullInterface || showHybridInterface) && (
           <Tabs defaultValue="forms" className="space-y-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="forms" className="flex items-center gap-2">
