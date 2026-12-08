@@ -35,6 +35,7 @@ Un technicien de Guadeloupe ajoute les pièces qu'il utilise sur une interventio
 - Les historiques de pièces du bateau et les analyses de stock ne comptent que les pièces `approved`.
 - Mémoire : enregistrer la règle « pièces d'intervention technicien = en attente jusqu'à la validation par le chef de base ».
 
-## Questions ouvertes
-- La règle s'applique-t-elle seulement à la Guadeloupe ou à toutes les bases ? Le plan prévoit toutes les bases.
-- Les pièces ajoutées par un chef de base lui-même sont validées automatiquement (prévu ainsi).
+## Périmètre
+- Seule la Base Guadeloupe est concernée. Dans les autres bases, la pièce continue de sortir du stock tout de suite, comme aujourd'hui.
+- Les pièces ajoutées par un chef de base, l'administratif ou la direction sont validées automatiquement.
+- Techniquement, le statut `pending` s'applique seulement quand l'intervention appartient à la base Guadeloupe et que l'auteur a le rôle technicien. Le cas Guadeloupe est repéré par le nom de la base, réglé une seule fois dans la fonction.
