@@ -26,6 +26,7 @@ export interface BoatRental {
   notes?: string;
   base_id?: string;
   marevo_checkin_form_id?: string;
+  customer_id?: string | null;
 }
 
 export interface ChecklistData {

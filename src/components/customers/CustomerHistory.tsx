@@ -30,26 +30,22 @@ export function CustomerHistory({ customerId }: CustomerHistoryProps) {
 
   useEffect(() => {
     const fetchHistory = async () => {
-      const { data, error } = await supabase
-        .from('boat_rentals')
-        .select(`
-          id,
-          boat_id,
-          start_date,
-          end_date,
-          total_amount,
-          status,
-          boats (
-            name,
-            model
-          )
-        `)
-        .eq('customer_id', customerId)
-        .order('start_date', { ascending: false });
-
-      if (data) {
-        setRentals(data as any);
-      }
+      const sel = 'id, boat_id, start_date, end_date, total_amount, status, boats ( name, model )';
+      // Les locations créées au check-in n'ont pas toujours le lien client : on les retrouve aussi par fiche et par nom
+      const [{ data: customer }, { data: forms }] = await Promise.all([
+        supabase.from('customers').select('first_name, last_name').eq('id', customerId).maybeSingle(),
+        supabase.from('administrative_checkin_forms').select('id').eq('customer_id', customerId),
+      ]);
+      const formIds = (forms || []).map((f) => f.id);
+      const fullName = customer ? `${customer.first_name || ''} ${customer.last_name || ''}`.trim() : '';
+      const results = await Promise.all([
+        supabase.from('boat_rentals').select(sel).eq('customer_id', customerId),
+        formIds.length ? supabase.from('boat_rentals').select(sel).in('marevo_checkin_form_id', formIds) : Promise.resolve({ data: [] as any[] }),
+        fullName ? supabase.from('boat_rentals').select(sel).ilike('customer_name', `%${fullName.split(/\s+/).join('%')}%`) : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const merged = new Map<string, any>();
+      results.forEach((r: any) => (r.data || []).forEach((row: any) => merged.set(row.id, row)));
+      setRentals([...merged.values()].sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '')));
       setLoading(false);
     };
 

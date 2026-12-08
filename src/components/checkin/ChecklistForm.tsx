@@ -523,7 +523,18 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
       let rental = rentalData;
       if (type === 'checkin' && !rentalData.id) {
         console.log('🏠 [DEBUG] Création nouvelle location...');
+        // Rattacher la location au client de la fiche pour qu'elle apparaisse dans son historique
+        let customerId: string | null = (rentalData as any).customerId || null;
+        if (!customerId && rentalData.checkinFormId) {
+          const { data: form } = await supabase
+            .from('administrative_checkin_forms')
+            .select('customer_id')
+            .eq('id', rentalData.checkinFormId)
+            .maybeSingle();
+          customerId = form?.customer_id || null;
+        }
         rental = await createRentalMutation.mutateAsync({
+          customer_id: customerId,
           boat_id: rentalData.boatId || boat.id,
           customer_name: rentalData.customerName,
           customer_email: rentalData.customerEmail,
