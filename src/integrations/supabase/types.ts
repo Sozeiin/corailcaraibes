@@ -6422,6 +6422,10 @@ export type Database = {
         Args: { p_decisions: Json }
         Returns: undefined
       }
+      save_intervention_parts: {
+        Args: { p_intervention_id: string; p_parts: Json }
+        Returns: undefined
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       update_user_profile: {

@@ -36,7 +36,6 @@ import { Intervention, Boat, Base } from '@/types';
 import { InterventionPartsManager, InterventionPart } from './InterventionPartsManager';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Gauge, Wrench } from 'lucide-react';
-import { canEditInterventionPart } from '@/lib/interventionPartRules';
 import { getLocalDateString, formatDateSafe } from '@/lib/dateUtils';
 
 interface InterventionDialogProps {
@@ -178,7 +177,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
   });
 
   // Fetch existing intervention parts if editing
-  const { data: existingParts = [] } = useQuery({
+  const { data: existingParts = [], isLoading: partsLoading, isError: partsError } = useQuery({
     queryKey: ['intervention-parts', user?.id, intervention?.id],
     queryFn: async () => {
       if (!intervention?.id) return [];
@@ -316,25 +315,15 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         interventionId = newIntervention.id;
       }
 
-      // Preserve approved rows and their identities; only edit mutable pending rows.
-      const editablePart = (part: InterventionPart) => canEditInterventionPart(part, user?.id, user?.role !== 'technicien');
-      const removed = existingParts.filter(p => !interventionParts.some(current => current.id === p.id) && editablePart(p));
-      if (removed.length) {
-        const { error } = await supabase.from('intervention_parts').delete().in('id', removed.map(p => p.id));
-        if (error) throw error;
-      }
-      for (const part of interventionParts) {
-        if (part.id && !editablePart(part)) continue;
-        const values = {
-          intervention_id: interventionId, stock_item_id: part.stockItemId || null,
+      const { error: savePartsError } = await supabase.rpc('save_intervention_parts', {
+        p_intervention_id: interventionId,
+        p_parts: interventionParts.map(part => ({
+          id: part.id || null, stock_item_id: part.stockItemId || null,
           component_id: part.componentId || null, part_name: part.partName,
           quantity: part.quantity, unit_cost: part.unitCost, notes: part.notes || null,
-        };
-        const result = part.id
-          ? await supabase.from('intervention_parts').update(values).eq('id', part.id)
-          : await supabase.from('intervention_parts').insert(values);
-        if (result.error) throw result.error;
-      }
+        })),
+      });
+      if (savePartsError) throw savePartsError;
 
       // Envoyer une notification au technicien si assigné
       if (data.technicianId && (!isEditMode || intervention?.technicianId !== data.technicianId)) {
@@ -375,7 +364,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
       console.error('Error saving intervention:', error);
       toast({
         title: "Erreur",
-        description: "Impossible de sauvegarder l'intervention.",
+        description: (error as { message?: string }).message || "Impossible de sauvegarder l'intervention.",
         variant: "destructive"
       });
     } finally {
@@ -567,7 +556,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
             <InterventionPartsManager
               parts={interventionParts}
               onPartsChange={setInterventionParts}
-              disabled={isSubmitting}
+              disabled={isSubmitting || (isEditMode && (partsLoading || partsError))}
               boatId={form.watch('boatId')}
               baseId={selectedBaseId}
               requiresApproval={requiresApproval}
@@ -584,7 +573,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
               </Button>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || (isEditMode && (partsLoading || partsError))}
                 className="bg-marine-600 hover:bg-marine-700"
               >
                 {isSubmitting ? 'Sauvegarde...' : (isEditMode ? 'Modifier' : 'Créer')}
