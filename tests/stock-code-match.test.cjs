@@ -1,0 +1,10 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'); const ts = require('typescript');
+const src = ts.transpileModule(fs.readFileSync('src/lib/stockCodeMatch.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const m = { exports: {} }; new Function('module','exports',src)(m, m.exports);
+const { findStockItemByCode, isAcceptableScanCode } = m.exports;
+const items = [{ name: 'Douchette de pont', reference: 'DP/01 A', barcode: 'STK-2026-123' }, { name: 'Filtre', reference: 'STK', barcode: null }];
+test('label barcode finds the item', () => assert.equal(findStockItemByCode(items, ' stk-2026-123 ').name, 'Douchette de pont'));
+test('reference with space and slash is accepted and found', () => { assert.ok(isAcceptableScanCode('DP/01 A')); assert.equal(findStockItemByCode(items, 'DP/01 A').name, 'Douchette de pont'); });
+test('unknown code finds nothing', () => assert.equal(findStockItemByCode(items, 'ZZZ-999'), undefined));

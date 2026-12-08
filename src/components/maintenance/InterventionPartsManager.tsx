@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { findStockItemByCode, isAcceptableScanCode } from '@/lib/stockCodeMatch';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Minus, Package, Scan, QrCode } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -109,18 +110,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
 
   const validateBarcodeFormat = useCallback((code: string): boolean => {
     if (!code || typeof code !== 'string') return false;
-    const trimmedCode = code.trim();
-    if (trimmedCode.length < 3 || trimmedCode.length > 30) return false;
-    
-    // Accepter les caractères alphanumériques, tirets, points et underscores
-    const validCharsRegex = /^[A-Za-z0-9\-_.]+$/;
-    if (!validCharsRegex.test(trimmedCode)) return false;
-    
-    // Rejeter les codes trop simples
-    const invalidPatterns = [
-      /^0+$/, /^1+$/, /^\d{1,2}$/, /^[A-Z]{1}$/
-    ];
-    return !invalidPatterns.some(pattern => pattern.test(trimmedCode));
+    return isAcceptableScanCode(code);
   }, []);
 
   const enhanceImageForScanning = useCallback((canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => {
@@ -222,6 +212,13 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             canvas.height = video.videoHeight || 480;
             ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
 
+            try {
+              const full = codeReader.decodeFromCanvas(canvas);
+              if (scanningRef.current && full && handleSuccessfulInterventionScan(full.getText().trim(), attemptCount)) return;
+            } catch {
+              // essai sur la zone centrale
+            }
+
             const cropX = canvas.width * 0.1;
             const cropY = canvas.height * 0.3;
             const cropWidth = canvas.width * 0.8;
@@ -240,8 +237,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             try {
               const result = codeReader.decodeFromCanvas(croppedCanvas);
               if (scanningRef.current && result) {
-                handleSuccessfulInterventionScan(result.getText().trim(), attemptCount);
-                return;
+                if (handleSuccessfulInterventionScan(result.getText().trim(), attemptCount)) return;
               }
             } catch {
               if (scanningRef.current && croppedCtx) {
@@ -249,8 +245,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                   enhanceImageForScanning(croppedCanvas, croppedCtx);
                   const enhancedResult = codeReader.decodeFromCanvas(croppedCanvas);
                   if (scanningRef.current && enhancedResult) {
-                    handleSuccessfulInterventionScan(enhancedResult.getText().trim(), attemptCount);
-                    return;
+                    if (handleSuccessfulInterventionScan(enhancedResult.getText().trim(), attemptCount)) return;
                   }
                 } catch {
                   // continuer
@@ -298,11 +293,11 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isScanning]);
 
-  const handleSuccessfulInterventionScan = async (code: string, attemptCount: number) => {
+  const handleSuccessfulInterventionScan = (code: string, attemptCount: number): boolean => {
     if (!validateBarcodeFormat(code)) {
       setScanStatus(`⚠️ Code invalide: ${code}`);
       setTimeout(() => setScanStatus('🔍 Scan ultra-rapide actif...'), 1000);
-      return;
+      return false;
     }
 
     console.log(`✅ CODE VALIDE détecté en ${attemptCount} tentatives:`, code);
@@ -313,6 +308,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
       stopScan();
       processInterventionScan(code);
     }, 500);
+    return true;
   };
 
 
@@ -321,25 +317,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
     console.log('🔍 Processing intervention scan:', code);
     const trimmedCode = code.trim();
     
-    // Recherche de l'article dans le stock
-    let stockItem = stockItems.find(item => 
-      item.reference && item.reference.toLowerCase() === trimmedCode.toLowerCase()
-    );
-    
-    if (!stockItem) {
-      stockItem = stockItems.find(item => 
-        item.reference && 
-        item.reference.toLowerCase().includes(trimmedCode.toLowerCase()) &&
-        trimmedCode.length >= 3
-      );
-    }
-    
-    if (!stockItem) {
-      stockItem = stockItems.find(item => 
-        item.name.toLowerCase().includes(trimmedCode.toLowerCase()) &&
-        trimmedCode.length >= 3
-      );
-    }
+    const stockItem = findStockItemByCode(stockItems, trimmedCode);
 
     if (stockItem) {
       // Vérifier si l'article n'est pas déjà dans la liste
