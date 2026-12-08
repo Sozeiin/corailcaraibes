@@ -1,0 +1,10 @@
+ALTER FUNCTION public.approve_intervention_part(uuid,integer) SET SCHEMA maintenance_private;
+ALTER FUNCTION public.reject_intervention_part(uuid,text) SET SCHEMA maintenance_private;
+ALTER FUNCTION public.intervention_parts_require_approval(uuid) SET SCHEMA maintenance_private;
+CREATE FUNCTION public.approve_intervention_part(p_part_id uuid,p_quantity integer) RETURNS void LANGUAGE sql SECURITY INVOKER SET search_path='' AS $$ SELECT maintenance_private.approve_intervention_part(p_part_id,p_quantity); $$;
+CREATE FUNCTION public.reject_intervention_part(p_part_id uuid,p_reason text) RETURNS void LANGUAGE sql SECURITY INVOKER SET search_path='' AS $$ SELECT maintenance_private.reject_intervention_part(p_part_id,p_reason); $$;
+CREATE FUNCTION public.intervention_parts_require_approval(p_base_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$ SELECT maintenance_private.intervention_parts_require_approval(p_base_id); $$;
+REVOKE ALL ON FUNCTION public.approve_intervention_part(uuid,integer),public.reject_intervention_part(uuid,text),public.intervention_parts_require_approval(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.approve_intervention_part(uuid,integer),public.reject_intervention_part(uuid,text),public.intervention_parts_require_approval(uuid) TO authenticated,service_role;
+CREATE INDEX intervention_parts_requested_by_idx ON public.intervention_parts(requested_by);
+CREATE INDEX intervention_parts_approved_by_idx ON public.intervention_parts(approved_by);
