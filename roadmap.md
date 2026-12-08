@@ -8,5 +8,5 @@
 
 # Fiches articles et emplacements
 - [x] Corriger l’ajout d’une base pour conserver la fiche produit unique ; tests unitaires réussis.
-- [ ] Restreindre modification/suppression au profil Direction uniquement (précision reçue).
+- [x] Restreindre modification/suppression au profil Direction uniquement ; tests de droits et de synchronisation en base réussis.
 - [ ] Vérifier ajout, modification et suppression avec un compte réel : connexion de test indisponible sur ce Supabase externe.
