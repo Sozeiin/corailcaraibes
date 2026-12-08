@@ -13,7 +13,9 @@ export function useDeleteStockItem() {
       const { error } = await supabase
         .from('stock_items')
         .delete()
-        .eq('id', itemId);
+        .eq('id', itemId)
+        .select('id')
+        .single();
 
       if (error) throw error;
       return itemId;
@@ -35,6 +37,25 @@ export function useDeleteStockItem() {
       }
       
       toast.error(`Erreur de suppression: ${errorMessage}`);
+    },
+  });
+}
+
+export function useDeleteStockProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (productId: string) => {
+      const { data, error } = await supabase.from('stock_products').delete().eq('id', productId).select('id').single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      invalidateStockQueries(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ['stock-products'] });
+      toast.success('Fiche article supprimée');
+    },
+    onError: (error: { message?: string }) => {
+      toast.error(error.message || 'Impossible de supprimer cette fiche article.');
     },
   });
 }

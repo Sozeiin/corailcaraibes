@@ -9,3 +9,4 @@
 - Managed intervention-part approval, reservation and stock movement are enforced atomically by PostgreSQL in maintenance_private; exposed RPCs are invoker wrappers, so callers cannot bypass role/base checks or double-decrement.
 - Preserve intervention-part row identities when editing: approved or rejected managed rows are immutable, and only pending owned requests may be modified.
 - Adding a stock location must reuse the persisted stock_items.product_id and refresh product and location queries; omitting that link creates a duplicate master via the legacy trigger.
+- Stock master edits synchronize shared fields across locations through stock_private triggers; item-management guards enforce authorization and reject deletion of referenced locations to preserve history.

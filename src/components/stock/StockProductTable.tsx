@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, AlertTriangle, ShoppingCart } from 'lucide-react';
+import { Package, AlertTriangle, ShoppingCart, Edit, Trash2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,8 @@ interface StockProductTableProps {
   onViewDetails: (product: StockProduct) => void;
   onRequestPurchase?: (product: StockProduct) => void;
   canRequestPurchase?: boolean;
+  onEdit?: (product: StockProduct) => void;
+  onDelete?: (product: StockProduct) => void;
   /** when set, only this base column is displayed */
   filteredBaseId?: string;
 }
@@ -27,6 +29,8 @@ export function StockProductTable({
   onViewDetails,
   onRequestPurchase,
   canRequestPurchase,
+  onEdit,
+  onDelete,
   filteredBaseId,
 }: StockProductTableProps) {
   if (isLoading) {
@@ -69,7 +73,7 @@ export function StockProductTable({
             ))}
             <TableHead className="text-center">Total</TableHead>
             <TableHead className="text-center">Statut</TableHead>
-            {canRequestPurchase && <TableHead className="text-right">Actions</TableHead>}
+            {(canRequestPurchase || onEdit || onDelete) && <TableHead className="text-right">Actions</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -152,9 +156,10 @@ export function StockProductTable({
                     {product.totalQuantity === 0 ? 'Rupture' : isLow ? 'Stock faible' : 'En stock'}
                   </Badge>
                 </TableCell>
-                {canRequestPurchase && (
+                {(canRequestPurchase || onEdit || onDelete) && (
                   <TableCell className="text-right">
-                    <Button
+                    <div className="flex justify-end gap-1">
+                    {canRequestPurchase && <Button
                       variant="ghost"
                       size="sm"
                       className="h-8 w-8 p-0 text-marine-600"
@@ -165,7 +170,10 @@ export function StockProductTable({
                       }}
                     >
                       <ShoppingCart className="h-4 w-4" />
-                    </Button>
+                    </Button>}
+                    {onEdit && <Button variant="ghost" size="icon" title="Modifier la fiche article" aria-label="Modifier la fiche article" onClick={(event) => { event.stopPropagation(); onEdit(product); }}><Edit className="h-4 w-4" /></Button>}
+                    {onDelete && <Button variant="ghost" size="icon" className="text-destructive" title="Supprimer la fiche article" aria-label="Supprimer la fiche article" onClick={(event) => { event.stopPropagation(); onDelete(product); }}><Trash2 className="h-4 w-4" /></Button>}
+                    </div>
                   </TableCell>
                 )}
               </TableRow>

@@ -26,3 +26,14 @@ test('a missing product link cannot fall through to legacy product creation', ()
 test('an empty new location never copies the source stock quantity', () => {
   assert.equal(buildStockLocation(item, 'product-unique', 'guadeloupe', 0, '').quantity, 0);
 });
+
+test('only Direction can modify or delete article records', () => {
+  const permissionSource = fs.readFileSync('src/lib/stockPermissions.ts', 'utf8');
+  const permissionCompiled = ts.transpileModule(permissionSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const permissions = {};
+  new Function('exports', permissionCompiled)(permissions);
+  assert.equal(permissions.canManageStockArticles('direction'), true);
+  for (const role of ['administratif', 'chef_base', 'technicien', 'super_admin', undefined]) {
+    assert.equal(permissions.canManageStockArticles(role), false);
+  }
+});

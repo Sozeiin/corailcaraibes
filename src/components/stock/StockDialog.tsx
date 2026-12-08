@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -32,6 +32,8 @@ import { StockItem, Base } from '@/types';
 import { withBrandColumnFallback } from '@/lib/supabaseFallbacks';
 import { StockPhotoUpload } from './StockPhotoUpload';
 import { StorageImage } from '@/components/ui/storage-image';
+import { canManageStockArticles } from '@/lib/stockPermissions';
+import { invalidateStockQueries } from '@/lib/queryInvalidation';
 
 interface StockDialogProps {
   isOpen: boolean;
@@ -57,6 +59,7 @@ interface StockFormData {
 export function StockDialog({ isOpen, onClose, item }: StockDialogProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<StockFormData>({
@@ -163,6 +166,7 @@ export function StockDialog({ isOpen, onClose, item }: StockDialogProps) {
 
   const onSubmit = async (data: StockFormData) => {
     try {
+      if (item && !canManageStockArticles(user?.role)) throw new Error('Seule la Direction peut modifier une fiche article.');
       setIsSubmitting(true);
       
       console.log('Submitting stock item with photo URL:', data.photoUrl);
@@ -253,6 +257,8 @@ export function StockDialog({ isOpen, onClose, item }: StockDialogProps) {
           : 'L\'article a été ajouté avec succès.',
       });
 
+      invalidateStockQueries(queryClient);
+      await queryClient.invalidateQueries({ queryKey: ['stock-products'] });
       onClose();
     } catch (error) {
       console.error('Error saving stock item:', error);

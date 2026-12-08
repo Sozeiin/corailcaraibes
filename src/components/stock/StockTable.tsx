@@ -16,6 +16,7 @@ interface StockTableProps {
   onRequestPurchase?: (item: StockItem) => void;
   canRequestPurchase?: boolean;
   canManage: boolean;
+  canEdit?: boolean;
   userBaseId?: string;
 }
 export function StockTable({
@@ -29,6 +30,7 @@ export function StockTable({
   onRequestPurchase,
   canRequestPurchase,
   canManage,
+  canEdit = false,
   userBaseId
 }: StockTableProps) {
   if (isLoading) {
@@ -168,11 +170,11 @@ export function StockTable({
                       {onDuplicate && <Button variant="ghost" size="sm" onClick={e => {
                   e.stopPropagation();
                   onDuplicate(item);
-                }} title="Dupliquer sur une autre base" className="h-8 w-8 p-0">
+                }} title="Ajouter un emplacement dans une autre base" className="h-8 w-8 p-0">
                           <Copy className="h-4 w-4" />
                         </Button>}
                       {/* Actions d'édition seulement pour les articles de la même base */}
-                      {(!userBaseId || item.baseId === userBaseId) && <>
+                      {canEdit && <>
                           <Button variant="ghost" size="sm" onClick={e => {
                     e.stopPropagation();
                     onEdit(item);

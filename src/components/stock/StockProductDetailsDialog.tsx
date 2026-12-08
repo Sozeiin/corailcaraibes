@@ -4,13 +4,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Package, MapPin, Euro, ShoppingCart, Edit, Copy, Barcode } from 'lucide-react';
+import { Package, MapPin, Euro, ShoppingCart, Edit, Trash2, Barcode } from 'lucide-react';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { StockProduct, StockProductLevel } from '@/hooks/useStockProducts';
 import { StockProductPricingPanel } from './StockProductPricingPanel';
 import { BarcodeDownloader } from './BarcodeDownloader';
 import { PurchaseHistory } from './PurchaseHistory';
 import { useAuth } from '@/contexts/AuthContext';
+import { canManageStockArticles } from '@/lib/stockPermissions';
 
 interface StockProductDetailsDialogProps {
   product: StockProduct | null;
@@ -19,6 +20,8 @@ interface StockProductDetailsDialogProps {
   onEditLevel?: (level: StockProductLevel) => void;
   onAddLocation?: (product: StockProduct) => void;
   onRequestPurchase?: (level: StockProductLevel) => void;
+  onEditProduct?: (product: StockProduct) => void;
+  onDeleteProduct?: (product: StockProduct) => void;
 }
 
 export function StockProductDetailsDialog({
@@ -28,10 +31,13 @@ export function StockProductDetailsDialog({
   onEditLevel,
   onAddLocation,
   onRequestPurchase,
+  onEditProduct,
+  onDeleteProduct,
 }: StockProductDetailsDialogProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('locations');
   const canManage = ['direction', 'chef_base', 'administratif'].includes(user?.role || '');
+  const canEdit = canManageStockArticles(user?.role);
 
   if (!product) return null;
 
@@ -74,12 +80,14 @@ export function StockProductDetailsDialog({
           </div>
         </DialogHeader>
 
-        {canManage && onAddLocation && (
-          <div className="pt-2">
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => onAddLocation(product)}>
-              <Copy className="h-4 w-4 mr-2" />
-              <span className="truncate">Ajouter cet article à une autre base</span>
-            </Button>
+        {canManage && (
+          <div className="pt-2 flex flex-wrap gap-2">
+            {onAddLocation && <Button variant="outline" className="w-full sm:w-auto whitespace-normal" onClick={() => onAddLocation(product)}>
+              <MapPin className="h-4 w-4 mr-2 shrink-0" />
+              <span>Ajouter cet article à une autre base</span>
+            </Button>}
+            {canEdit && onEditProduct && <Button variant="outline" onClick={() => onEditProduct(product)}><Edit className="h-4 w-4 mr-2" />Modifier la fiche</Button>}
+            {canEdit && onDeleteProduct && <Button variant="outline" className="text-destructive" onClick={() => onDeleteProduct(product)}><Trash2 className="h-4 w-4 mr-2" />Supprimer la fiche</Button>}
           </div>
         )}
 
@@ -139,7 +147,7 @@ export function StockProductDetailsDialog({
                               <ShoppingCart className="h-4 w-4" />
                             </Button>
                           )}
-                          {canManage && onEditLevel && (
+                          {canEdit && onEditLevel && (
                             <Button
                               variant="ghost"
                               size="sm"

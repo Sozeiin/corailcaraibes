@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
 import { Plus, Search, FileSpreadsheet, Download, ClipboardList, ShoppingCart, Merge } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { canManageStockArticles } from '@/lib/stockPermissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StockTable } from '@/components/stock/StockTable';
@@ -21,7 +22,7 @@ import { useStockProducts, isGlobalStockRole, StockProduct, StockProductLevel } 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { useDeleteStockItem, useUpdateStockQuantity } from '@/hooks/useStockMutations';
+import { useDeleteStockItem, useDeleteStockProduct, useUpdateStockQuantity } from '@/hooks/useStockMutations';
 import { useRealtimeStockUpdates } from '@/hooks/useRealtimeUpdates';
 import { downloadStockTemplate } from '@/utils/stockTemplate';
 import { exportInventoryToExcel } from '@/utils/inventoryExcelExport';
@@ -34,6 +35,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 export default function Stock() {
   const { user } = useAuth();
+  const canEditArticles = canManageStockArticles(user?.role);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBase, setSelectedBase] = useState('all');
@@ -50,6 +52,7 @@ export default function Stock() {
   const [isProductDetailsOpen, setIsProductDetailsOpen] = useState(false);
   const [isMergeDialogOpen, setIsMergeDialogOpen] = useState(false);
   const [deleteItem, setDeleteItem] = useState<StockItem | null>(null);
+  const [deleteProduct, setDeleteProduct] = useState<StockProduct | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [purchaseItem, setPurchaseItem] = useState<StockItem | null>(null);
@@ -92,6 +95,7 @@ export default function Stock() {
 
   // Use mutations and realtime updates
   const deleteStockMutation = useDeleteStockItem();
+  const deleteProductMutation = useDeleteStockProduct();
   const updateQuantityMutation = useUpdateStockQuantity();
   useRealtimeStockUpdates();
 
@@ -204,6 +208,7 @@ export default function Stock() {
   ];
 
   const handleEdit = (item: StockItem) => {
+    if (!canEditArticles) return;
     setEditingItem(item);
     setIsDialogOpen(true);
   };
@@ -240,11 +245,20 @@ export default function Stock() {
   };
 
   const handleDelete = (item: StockItem) => {
+    if (!canEditArticles) return;
+    setDeleteProduct(null);
     setDeleteItem(item);
     setIsDeleteDialogOpen(true);
   };
 
   const confirmDelete = async () => {
+    if (!canEditArticles) return;
+    if (deleteProduct) {
+      deleteProductMutation.mutate(deleteProduct.productId, {
+        onSuccess: () => { setIsDeleteDialogOpen(false); setDeleteProduct(null); void refetchStock(); }
+      });
+      return;
+    }
     if (!deleteItem) return;
     
     // Use the mutation instead of direct removal
@@ -287,7 +301,7 @@ export default function Stock() {
   };
 
   const handleViewProductDetails = (product: StockProduct) => {
-    setDetailsProduct(product);
+    setDetailsProduct(stockProducts.find(candidate => candidate.productId === product.productId) || product);
     setIsProductDetailsOpen(true);
   };
 
@@ -303,12 +317,27 @@ export default function Stock() {
 
   const handleAddLocation = (product: StockProduct) => {
     setIsProductDetailsOpen(false);
-    handleDuplicate(product.levels[0]);
+    const level = product.levels[0];
+    if (level) handleDuplicate(level);
+  };
+
+  const handleEditProduct = (product: StockProduct) => {
+    const fullProduct = stockProducts.find(candidate => candidate.productId === product.productId) || product;
+    const level = fullProduct.levels.find(candidate => candidate.baseId === selectedBase) || fullProduct.levels[0];
+    if (level && canEditArticles) handleEditLevel(level);
+  };
+
+  const handleDeleteProduct = (product: StockProduct) => {
+    if (!canEditArticles) return;
+    setIsProductDetailsOpen(false);
+    setDeleteItem(null);
+    setDeleteProduct(stockProducts.find(candidate => candidate.productId === product.productId) || product);
+    setIsDeleteDialogOpen(true);
   };
 
   const canManageStock = ['direction', 'chef_base', 'administratif'].includes(user?.role || '');
   const canRequestPurchase = ['chef_base', 'administratif'].includes(user?.role || '');
-  const canMergeProducts = ['direction', 'administratif'].includes(user?.role || '');
+  const canMergeProducts = canEditArticles;
 
 
   return (
@@ -425,6 +454,8 @@ export default function Stock() {
               onRequestPurchase={handleProductPurchase}
               canRequestPurchase={canRequestPurchase}
               filteredBaseId={selectedBase}
+              onEdit={canEditArticles ? handleEditProduct : undefined}
+              onDelete={canEditArticles ? handleDeleteProduct : undefined}
             />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-8">
@@ -465,6 +496,7 @@ export default function Stock() {
               onRequestPurchase={handleRequestPurchase}
               canRequestPurchase={canRequestPurchase}
               canManage={canManageStock}
+              canEdit={canEditArticles}
               userBaseId={user?.baseId}
             />
           )}
@@ -514,6 +546,8 @@ export default function Stock() {
           setDetailsProduct(null);
         }}
         onEditLevel={handleEditLevel}
+        onEditProduct={canEditArticles ? handleEditProduct : undefined}
+        onDeleteProduct={canEditArticles ? handleDeleteProduct : undefined}
         onAddLocation={handleAddLocation}
         onRequestPurchase={canRequestPurchase ? handleRequestPurchase : undefined}
       />
@@ -541,7 +575,8 @@ export default function Stock() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
             <AlertDialogDescription>
-              Êtes-vous sûr de vouloir supprimer l'article <strong>{deleteItem?.name}</strong> ? 
+              Êtes-vous sûr de vouloir supprimer l'article <strong>{deleteProduct?.name || deleteItem?.name}</strong> ?
+              {deleteProduct && <span className="block mt-2">La fiche et ses {deleteProduct.levels.length} emplacement(s) seront supprimés, toutes bases confondues.</span>}
               Cette action est irréversible.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -549,10 +584,10 @@ export default function Stock() {
             <AlertDialogCancel>Annuler</AlertDialogCancel>
               <AlertDialogAction
                 onClick={confirmDelete}
-                disabled={deleteStockMutation.isPending}
+                disabled={deleteStockMutation.isPending || deleteProductMutation.isPending}
                 className="bg-red-600 hover:bg-red-700"
               >
-                {deleteStockMutation.isPending ? 'Suppression...' : 'Supprimer'}
+                {deleteStockMutation.isPending || deleteProductMutation.isPending ? 'Suppression...' : 'Supprimer'}
               </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
