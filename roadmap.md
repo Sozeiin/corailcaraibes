@@ -10,3 +10,8 @@
 - [x] Corriger l’ajout d’une base pour conserver la fiche produit unique ; tests unitaires réussis.
 - [x] Restreindre modification/suppression au profil Direction uniquement ; tests de droits et de synchronisation en base réussis.
 - [ ] Vérifier ajout, modification et suppression avec un compte réel : connexion de test indisponible sur ce Supabase externe.
+
+# Étiquettes de stock en masse
+- [x] Ajouter la sélection multiple dans les vues Direction et par base, y compris mobile.
+- [x] Ajouter les quantités réglables (1 par défaut) et les planches A4 de 8 étiquettes.
+- [x] Tester la répétition, la pagination et le PDF généré ; parcours connecté indisponible sur ce Supabase externe.

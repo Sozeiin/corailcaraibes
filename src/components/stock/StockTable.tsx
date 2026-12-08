@@ -2,6 +2,7 @@ import React from 'react';
 import { Edit, Trash2, Package, AlertTriangle, Copy, Plus, Minus, ShoppingCart } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { StockItem } from '@/types';
@@ -18,6 +19,9 @@ interface StockTableProps {
   canManage: boolean;
   canEdit?: boolean;
   userBaseId?: string;
+  selectedIds: string[];
+  onToggleSelection: (item: StockItem) => void;
+  onToggleAllSelection: (items: StockItem[]) => void;
 }
 export function StockTable({
   items,
@@ -31,7 +35,10 @@ export function StockTable({
   canRequestPurchase,
   canManage,
   canEdit = false,
-  userBaseId
+  userBaseId,
+  selectedIds,
+  onToggleSelection,
+  onToggleAllSelection,
 }: StockTableProps) {
   if (isLoading) {
     return <div className="p-8">
@@ -65,10 +72,19 @@ export function StockTable({
       };
     }
   };
+  const selectedCount = items.filter((item) => selectedIds.includes(`item:${item.id}`)).length;
+  const allSelected = items.length > 0 && selectedCount === items.length;
   return <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-12">
+              <Checkbox
+                aria-label="Sélectionner tous les articles affichés"
+                checked={allSelected ? true : selectedCount > 0 ? 'indeterminate' : false}
+                onCheckedChange={() => onToggleAllSelection(items)}
+              />
+            </TableHead>
             <TableHead className="min-w-[220px]">Article</TableHead>
             <TableHead className="hidden sm:table-cell">Référence</TableHead>
             <TableHead className="hidden md:table-cell">Catégorie</TableHead>
@@ -85,6 +101,13 @@ export function StockTable({
           {items.map(item => {
           const status = getStockStatus(item);
           return <TableRow key={item.id} className={`hover:bg-muted/50 ${onViewDetails ? 'cursor-pointer' : ''}`} onClick={() => onViewDetails?.(item)}>
+                <TableCell onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    aria-label={`Sélectionner ${item.name}`}
+                    checked={selectedIds.includes(`item:${item.id}`)}
+                    onCheckedChange={() => onToggleSelection(item)}
+                  />
+                </TableCell>
                 <TableCell className="font-medium min-w-[220px]">
                   <div className="flex items-center gap-3">
                     <div className="flex-shrink-0">

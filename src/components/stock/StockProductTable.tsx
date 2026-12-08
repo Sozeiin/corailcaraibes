@@ -3,6 +3,7 @@ import { Package, AlertTriangle, ShoppingCart, Edit, Trash2 } from 'lucide-react
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { OptimizedImage } from '@/components/ui/optimized-image';
 import { StockProduct } from '@/hooks/useStockProducts';
 
@@ -17,6 +18,9 @@ interface StockProductTableProps {
   onDelete?: (product: StockProduct) => void;
   /** when set, only this base column is displayed */
   filteredBaseId?: string;
+  selectedIds: string[];
+  onToggleSelection: (product: StockProduct) => void;
+  onToggleAllSelection: (products: StockProduct[]) => void;
 }
 
 /**
@@ -32,6 +36,9 @@ export function StockProductTable({
   onEdit,
   onDelete,
   filteredBaseId,
+  selectedIds,
+  onToggleSelection,
+  onToggleAllSelection,
 }: StockProductTableProps) {
   if (isLoading) {
     return (
@@ -58,11 +65,21 @@ export function StockProductTable({
   const quantityFor = (product: StockProduct, baseId: string) =>
     product.levels.find((l) => l.baseId === baseId);
 
+  const selectedCount = products.filter((product) => selectedIds.includes(`product:${product.productId}`)).length;
+  const allSelected = products.length > 0 && selectedCount === products.length;
+
   return (
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-12">
+              <Checkbox
+                aria-label="Sélectionner tous les articles affichés"
+                checked={allSelected ? true : selectedCount > 0 ? 'indeterminate' : false}
+                onCheckedChange={() => onToggleAllSelection(products)}
+              />
+            </TableHead>
             <TableHead className="min-w-[240px]">Article</TableHead>
             <TableHead className="hidden sm:table-cell">Référence</TableHead>
             <TableHead className="hidden md:table-cell">Catégorie</TableHead>
@@ -85,6 +102,13 @@ export function StockProductTable({
                 className="hover:bg-muted/50 cursor-pointer"
                 onClick={() => onViewDetails(product)}
               >
+                <TableCell onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    aria-label={`Sélectionner ${product.name}`}
+                    checked={selectedIds.includes(`product:${product.productId}`)}
+                    onCheckedChange={() => onToggleSelection(product)}
+                  />
+                </TableCell>
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-3">
                     <OptimizedImage

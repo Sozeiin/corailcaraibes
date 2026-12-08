@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
-import { Plus, Search, FileSpreadsheet, Download, ClipboardList, ShoppingCart, Merge } from 'lucide-react';
+import { Plus, Search, FileSpreadsheet, Download, ClipboardList, ShoppingCart, Merge, Printer } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { canManageStockArticles } from '@/lib/stockPermissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { StockTable } from '@/components/stock/StockTable';
 import { StockDialog } from '@/components/stock/StockDialog';
 import { StockFilters } from '@/components/stock/StockFilters';
@@ -18,6 +19,8 @@ import { QuickSupplyRequestDialog } from '@/components/stock/QuickSupplyRequestD
 import { StockProductTable } from '@/components/stock/StockProductTable';
 import { StockProductDetailsDialog } from '@/components/stock/StockProductDetailsDialog';
 import { StockMergeProductsDialog } from '@/components/stock/StockMergeProductsDialog';
+import { StockLabelsPrintDialog } from '@/components/stock/StockLabelsPrintDialog';
+import { StockLabel } from '@/lib/stockLabels';
 import { useStockProducts, isGlobalStockRole, StockProduct, StockProductLevel } from '@/hooks/useStockProducts';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -32,6 +35,30 @@ import { StockItem } from '@/types';
 import { MobileTable, ResponsiveBadge } from '@/components/ui/mobile-table';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLocation, useNavigate } from 'react-router-dom';
+
+const getProductLabelId = (productId: string) => `product:${productId}`;
+const getItemLabelId = (itemId: string) => `item:${itemId}`;
+
+function createProductLabel(product: StockProduct, selectedBase: string): StockLabel {
+  const level = product.levels.find((candidate) => candidate.baseId === selectedBase) || product.levels[0];
+  return {
+    id: getProductLabelId(product.productId),
+    name: product.name,
+    barcode: product.barcode || level?.barcode || product.reference || level?.reference || '',
+    reference: product.reference || level?.reference || '',
+    supplierReference: level?.supplierReference || '',
+  };
+}
+
+function createItemLabel(item: StockItem): StockLabel {
+  return {
+    id: getItemLabelId(item.id),
+    name: item.name,
+    barcode: item.barcode || item.reference || '',
+    reference: item.reference,
+    supplierReference: item.supplierReference,
+  };
+}
 
 export default function Stock() {
   const { user } = useAuth();
@@ -58,6 +85,8 @@ export default function Stock() {
   const [purchaseItem, setPurchaseItem] = useState<StockItem | null>(null);
   const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedLabels, setSelectedLabels] = useState<StockLabel[]>([]);
+  const [isLabelsDialogOpen, setIsLabelsDialogOpen] = useState(false);
 
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -193,8 +222,67 @@ export default function Stock() {
     }
   };
 
+  const selectedLabelIds = selectedLabels.map((label) => label.id);
+
+  const toggleLabel = (label: StockLabel) => {
+    if (selectedLabelIds.includes(label.id)) {
+      setSelectedLabels((current) => current.filter((candidate) => candidate.id !== label.id));
+      return;
+    }
+    if (!label.barcode) {
+      toast({
+        title: 'Étiquette indisponible',
+        description: `« ${label.name} » n’a ni code-barres ni référence interne.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSelectedLabels((current) => [...current, label]);
+  };
+
+  const toggleAllLabels = (labels: StockLabel[]) => {
+    const visibleIds = labels.map((label) => label.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedLabelIds.includes(id));
+    if (allSelected) {
+      setSelectedLabels((current) => current.filter((label) => !visibleIds.includes(label.id)));
+      return;
+    }
+
+    const printableLabels = labels.filter((label) => label.barcode);
+    const skippedCount = labels.length - printableLabels.length;
+    setSelectedLabels((current) => [
+      ...current,
+      ...printableLabels.filter((label) => !current.some((candidate) => candidate.id === label.id)),
+    ]);
+    if (skippedCount > 0) {
+      toast({
+        title: 'Certaines références ont été ignorées',
+        description: `${skippedCount} article(s) sans code-barres ni référence interne.`,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const allFilteredItemsSelected = filteredItems.length > 0 && filteredItems.every(
+    (item) => selectedLabelIds.includes(getItemLabelId(item.id)),
+  );
+
   const mobileColumns = [
-    { key: 'name', label: 'Article' },
+    {
+      key: 'name',
+      label: 'Article',
+      render: (_: any, item: StockItem) => (
+        <div className="flex items-center gap-2">
+          <Checkbox
+            aria-label={`Sélectionner ${item.name}`}
+            checked={selectedLabelIds.includes(getItemLabelId(item.id))}
+            onClick={(event) => event.stopPropagation()}
+            onCheckedChange={() => toggleLabel(createItemLabel(item))}
+          />
+          <span>{item.name}</span>
+        </div>
+      ),
+    },
     { key: 'reference', label: 'Réf' },
     { key: 'quantity', label: 'Qté' },
     {
@@ -445,6 +533,36 @@ export default function Stock() {
         </div>
 
         <div className="p-4 sm:p-6">
+          {isMobile && !isGlobalRole && filteredItems.length > 0 && (
+            <div className="mb-3 flex items-center gap-2">
+              <Checkbox
+                id="select-all-mobile-stock"
+                checked={allFilteredItemsSelected}
+                onCheckedChange={() => toggleAllLabels(filteredItems.map(createItemLabel))}
+              />
+              <label htmlFor="select-all-mobile-stock" className="cursor-pointer text-sm">
+                Sélectionner les {filteredItems.length} article(s) affiché(s)
+              </label>
+            </div>
+          )}
+
+          {selectedLabels.length > 0 && (
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-marine-200 bg-marine-50 p-3">
+              <p className="text-sm font-medium text-marine-900">
+                {selectedLabels.length} référence(s) sélectionnée(s)
+              </p>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setSelectedLabels([])}>
+                  Vider
+                </Button>
+                <Button size="sm" onClick={() => setIsLabelsDialogOpen(true)}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Imprimer les étiquettes ({selectedLabels.length})
+                </Button>
+              </div>
+            </div>
+          )}
+
           {isGlobalRole ? (
             <StockProductTable
               products={filteredProducts}
@@ -456,6 +574,9 @@ export default function Stock() {
               filteredBaseId={selectedBase}
               onEdit={canEditArticles ? handleEditProduct : undefined}
               onDelete={canEditArticles ? handleDeleteProduct : undefined}
+              selectedIds={selectedLabelIds}
+              onToggleSelection={(product) => toggleLabel(createProductLabel(product, selectedBase))}
+              onToggleAllSelection={(products) => toggleAllLabels(products.map((product) => createProductLabel(product, selectedBase)))}
             />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-8">
@@ -498,6 +619,9 @@ export default function Stock() {
               canManage={canManageStock}
               canEdit={canEditArticles}
               userBaseId={user?.baseId}
+              selectedIds={selectedLabelIds}
+              onToggleSelection={(item) => toggleLabel(createItemLabel(item))}
+              onToggleAllSelection={(items) => toggleAllLabels(items.map(createItemLabel))}
             />
           )}
         </div>
@@ -558,6 +682,12 @@ export default function Stock() {
         products={stockProducts}
       />
 
+      <StockLabelsPrintDialog
+        isOpen={isLabelsDialogOpen}
+        onClose={() => setIsLabelsDialogOpen(false)}
+        labels={selectedLabels}
+        onClearSelection={() => setSelectedLabels([])}
+      />
 
       <QuickSupplyRequestDialog
         item={purchaseItem}
