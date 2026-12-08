@@ -20,7 +20,7 @@ export default function CheckIn() {
 
   return (
     <PermissionGate page="checkin">
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto p-6 pb-64">
         <div className="mb-6">
           <h1 className="text-3xl font-bold flex items-center gap-2">
             <LogIn className="h-8 w-8" />
