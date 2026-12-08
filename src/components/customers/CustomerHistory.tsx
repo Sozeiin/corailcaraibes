@@ -5,6 +5,7 @@ import { Calendar, Anchor } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { CustomerChecksHistory } from './CustomerChecksHistory';
 
 interface BoatRental {
   id: string;
@@ -61,15 +62,20 @@ export function CustomerHistory({ customerId }: CustomerHistoryProps) {
 
   if (rentals.length === 0) {
     return (
+      <div className="space-y-4">
+      <CustomerChecksHistory customerId={customerId} />
       <Card>
         <CardContent className="p-6 text-center text-muted-foreground">
           Aucune location enregistrée
         </CardContent>
       </Card>
+      </div>
     );
   }
 
   return (
+    <div className="space-y-4">
+    <CustomerChecksHistory customerId={customerId} />
     <Card>
       <CardHeader>
         <CardTitle>Historique des locations</CardTitle>
@@ -118,5 +124,6 @@ export function CustomerHistory({ customerId }: CustomerHistoryProps) {
         ))}
       </CardContent>
     </Card>
+    </div>
   );
 }

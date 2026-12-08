@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Customer } from '@/types/customer';
+import { CustomerChecksHistory } from './CustomerChecksHistory';
 
 interface CustomerDialogProps {
   open: boolean;
@@ -319,6 +320,7 @@ export function CustomerDialog({ open, onOpenChange, customer, onSuccess }: Cust
             />
           </div>
 
+          {customer?.id && <div className="pt-2"><CustomerChecksHistory customerId={customer.id} /></div>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Annuler
