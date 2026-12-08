@@ -76,7 +76,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_items')
-        .select('id,name,reference,barcode,quantity,unit_price,stock_reservations(quantity,status,intervention_part_id)')
+        .select('id,name,reference,barcode,category,supplier_reference,brand,quantity,unit_price,stock_reservations(quantity,status,intervention_part_id)')
         .eq('base_id', stockBaseId)
         .order('name');
 
@@ -84,7 +84,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
       return (
         data?.map(item => {
           const available = availablePartQuantity(item.quantity, item.stock_reservations || [], parts.flatMap(p => p.id ? [p.id] : []));
-          return { ...item, available_quantity: available };
+          return { ...item, supplierReference: item.supplier_reference || undefined, available_quantity: available };
         }) || []
       ).filter(item => requiresApproval || item.available_quantity > 0);
     }
@@ -419,18 +419,6 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
     }
   };
 
-  const addCustomPart = () => {
-    const newPart: InterventionPart = {
-      partName: '',
-      quantity: 1,
-      unitCost: 0,
-      totalCost: 0,
-      notes: ''
-    };
-
-    onPartsChange([...parts, newPart]);
-  };
-
   const updatePart = async (index: number, field: keyof InterventionPart, value: any) => {
     if (!editable(parts[index])) return;
     const updatedParts = [...parts];
@@ -493,12 +481,9 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                     onPartsChange([...parts, newPart]);
                     setStockSearchValue(''); // Clear search after selection
                   }}
-                  placeholder="Rechercher une pièce dans le stock..."
+                  placeholder="Nom, réf. interne, réf. fournisseur ou catégorie..."
                 />
               </div>
-              <Button type="button" variant="outline" onClick={addCustomPart}>
-                Pièce personnalisée
-              </Button>
             </div>
             
             <div className="flex justify-center">

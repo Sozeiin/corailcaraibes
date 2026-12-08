@@ -52,8 +52,9 @@ export function StockItemAutocomplete({
         const nameMatch = item.name.toLowerCase().includes(searchTerm);
         const referenceMatch = item.reference?.toLowerCase().includes(searchTerm);
         const categoryMatch = item.category?.toLowerCase().includes(searchTerm);
-        
-        return nameMatch || referenceMatch || categoryMatch;
+        const supplierMatch = item.supplierReference?.toLowerCase().includes(searchTerm);
+
+        return nameMatch || referenceMatch || supplierMatch || categoryMatch;
       })
       .slice(0, 10); // Limit to 10 results
 
