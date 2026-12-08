@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { ChecklistDetailsModal } from '@/components/boats/ChecklistDetailsModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Anchor, Calendar, ClipboardCheck, User } from 'lucide-react';
+import { Anchor, Calendar, ClipboardCheck, Eye, User } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatDateSafe, getLocalDateString } from '@/lib/dateUtils';
 
@@ -118,6 +121,7 @@ const stateBadge = {
 };
 
 export function CustomerChecksHistory({ customerId }: Props) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const { data = [], isLoading, isError } = useQuery({
     queryKey: ['customer-checks', customerId],
     queryFn: () => loadChecks(customerId),
@@ -146,10 +150,18 @@ export function CustomerChecksHistory({ customerId }: Props) {
               <div>Date du check : <span className="font-medium">{c.when ? new Date(c.when).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'pas encore réalisé'}</span></div>
               {c.technician && <div className="flex items-center gap-2 text-muted-foreground"><User className="h-4 w-4" />{c.technician}</div>}
             </div>
-            {c.overall && <Badge variant="outline">{statusLabel[c.overall] || c.overall}</Badge>}
+            <div className="flex sm:flex-col items-start sm:items-end gap-2">
+              {c.overall && <Badge variant="outline">{statusLabel[c.overall] || c.overall}</Badge>}
+              {c.state === 'done' && (
+                <Button size="sm" variant="outline" onClick={() => setOpenId(c.id)}>
+                  <Eye className="h-4 w-4 mr-1" />Voir la fiche
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </CardContent>
+      {openId && <ChecklistDetailsModal checklistId={openId} isOpen={!!openId} onClose={() => setOpenId(null)} />}
     </Card>
   );
 }

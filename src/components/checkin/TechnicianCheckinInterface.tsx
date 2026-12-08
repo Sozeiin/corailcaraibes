@@ -137,10 +137,10 @@ export function TechnicianCheckinInterface() {
 
   // Fetch boats with ready forms (Check-in mode)
   const { data: boatsWithReadyForms = [] } = useQuery({
-    queryKey: ['boats-with-ready-forms', user?.baseId],
+    queryKey: ['boats-with-ready-forms', user?.baseId, user?.role],
     queryFn: async () => {
       // Récupérer les fiches ready avec leurs bateaux
-      const { data, error } = await supabase
+      const readyQuery = supabase
         .from('administrative_checkin_forms')
         .select(`
           id,
@@ -152,9 +152,10 @@ export function TechnicianCheckinInterface() {
             status
           )
         `)
-        .eq('base_id', user?.baseId)
         .eq('status', 'ready')
         .not('boat_id', 'is', null);
+      // La direction voit les bateaux de toutes les bases
+      const { data, error } = user?.role === 'direction' ? await readyQuery : await readyQuery.eq('base_id', user?.baseId);
 
       if (error) {
         console.error('Error fetching ready forms:', error);
@@ -181,8 +182,14 @@ export function TechnicianCheckinInterface() {
 
   // Fetch boats with active rentals OR rented status (Check-out mode)
   const { data: boatsWithActiveRentals = [] } = useQuery({
-    queryKey: ['boats-with-active-rentals', user?.baseId],
+    queryKey: ['boats-with-active-rentals', user?.baseId, user?.role],
     queryFn: async () => {
+      // La direction voit les bateaux de toutes les bases
+      let allBaseIds: string[] = [user!.baseId];
+      if (user?.role === 'direction') {
+        const { data: bases } = await supabase.from('bases').select('id');
+        allBaseIds = (bases || []).map((b) => b.id);
+      }
       // Get boats owned by this base with confirmed rentals
       const { data: ownBoatsWithRentals, error: ownError } = await supabase
         .from('boats')
@@ -193,7 +200,7 @@ export function TechnicianCheckinInterface() {
           status,
           boat_rentals!inner(id)
         `)
-        .eq('base_id', user?.baseId)
+        .in('base_id', allBaseIds)
         .eq('boat_rentals.status', 'confirmed')
         .order('name');
 
@@ -203,7 +210,7 @@ export function TechnicianCheckinInterface() {
       const { data: ownRentedBoats, error: rentedError } = await supabase
         .from('boats')
         .select('id, name, model, status')
-        .eq('base_id', user?.baseId)
+        .in('base_id', allBaseIds)
         .eq('status', 'rented')
         .order('name');
 
@@ -240,7 +247,7 @@ export function TechnicianCheckinInterface() {
         new Map(allBoats.map(boat => [boat.id, boat])).values()
       );
       
-      return uniqueBoats || [];
+      return (uniqueBoats || []).sort((a: any, b: any) => a.name.localeCompare(b.name));
     },
     enabled: !!user?.baseId && mode === 'checkout',
   });
@@ -254,13 +261,13 @@ export function TechnicianCheckinInterface() {
     queryFn: async () => {
       if (!selectedBoatId) return [];
 
-      const { data, error } = await supabase
+      let formsQuery = supabase
         .from('administrative_checkin_forms')
         .select('*')
         .eq('boat_id', selectedBoatId)
-        .eq('status', 'ready')
-        .eq('base_id', user?.baseId)
-        .order('planned_start_date', { ascending: true });
+        .eq('status', 'ready');
+      if (user?.role !== 'direction') formsQuery = formsQuery.eq('base_id', user?.baseId);
+      const { data, error } = await formsQuery.order('planned_start_date', { ascending: true });
 
       if (error) throw error;
 
