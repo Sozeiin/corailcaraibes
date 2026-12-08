@@ -2196,48 +2196,89 @@ export type Database = {
       }
       intervention_parts: {
         Row: {
+          approval_managed: boolean
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          approved_by_name: string | null
           component_id: string | null
           id: string
           intervention_id: string
           notes: string | null
           part_name: string
           quantity: number
+          rejection_reason: string | null
+          requested_by: string | null
+          requested_by_name: string | null
           stock_item_id: string | null
           total_cost: number | null
           unit_cost: number | null
+          updated_at: string
           used_at: string | null
         }
         ComputedFields: never
         Insert: {
+          approval_managed?: boolean
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_by_name?: string | null
           component_id?: string | null
           id?: string
           intervention_id: string
           notes?: string | null
           part_name: string
           quantity?: number
+          rejection_reason?: string | null
+          requested_by?: string | null
+          requested_by_name?: string | null
           stock_item_id?: string | null
           total_cost?: number | null
           unit_cost?: number | null
+          updated_at?: string
           used_at?: string | null
         }
         Update: {
+          approval_managed?: boolean
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_by_name?: string | null
           component_id?: string | null
           id?: string
           intervention_id?: string
           notes?: string | null
           part_name?: string
           quantity?: number
+          rejection_reason?: string | null
+          requested_by?: string | null
+          requested_by_name?: string | null
           stock_item_id?: string | null
           total_cost?: number | null
           unit_cost?: number | null
+          updated_at?: string
           used_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "intervention_parts_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "intervention_parts_intervention_id_fkey"
             columns: ["intervention_id"]
             isOneToOne: false
             referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intervention_parts_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -4987,6 +5028,7 @@ export type Database = {
           created_at: string
           id: string
           intervention_id: string | null
+          intervention_part_id: string | null
           notes: string | null
           quantity: number
           released_at: string | null
@@ -5001,6 +5043,7 @@ export type Database = {
           created_at?: string
           id?: string
           intervention_id?: string | null
+          intervention_part_id?: string | null
           notes?: string | null
           quantity?: number
           released_at?: string | null
@@ -5014,6 +5057,7 @@ export type Database = {
           created_at?: string
           id?: string
           intervention_id?: string | null
+          intervention_part_id?: string | null
           notes?: string | null
           quantity?: number
           released_at?: string | null
@@ -5029,6 +5073,13 @@ export type Database = {
             columns: ["intervention_id"]
             isOneToOne: false
             referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_reservations_intervention_part_id_fkey"
+            columns: ["intervention_part_id"]
+            isOneToOne: false
+            referencedRelation: "intervention_parts"
             referencedColumns: ["id"]
           },
           {
@@ -6189,6 +6240,10 @@ export type Database = {
         Args: { order_id_param: string; selected_items?: Json }
         Returns: Json
       }
+      approve_intervention_part: {
+        Args: { p_part_id: string; p_quantity: number }
+        Returns: undefined
+      }
       calculate_next_maintenance_date: {
         Args: {
           interval_unit: string
@@ -6290,6 +6345,10 @@ export type Database = {
         Args: { order_id_param: string }
         Returns: undefined
       }
+      intervention_parts_require_approval: {
+        Args: { p_base_id: string }
+        Returns: boolean
+      }
       is_channel_member: {
         Args: { channel_id_param: string; user_id_param: string }
         Returns: boolean
@@ -6349,6 +6408,10 @@ export type Database = {
       }
       refresh_purchasing_analytics: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      reject_intervention_part: {
+        Args: { p_part_id: string; p_reason: string }
         Returns: undefined
       }
       resolve_workflow_alert: {
