@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { StockItem } from '@/types';
 import { withBrandColumnFallback } from '@/lib/supabaseFallbacks';
+import { buildStockLocation } from '@/lib/stockLocationRules';
+import { invalidateStockQueries } from '@/lib/queryInvalidation';
 
 interface StockDuplicateDialogProps {
   isOpen: boolean;
@@ -40,22 +42,24 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
 
   React.useEffect(() => {
     const fetchBases = async () => {
-      if (user?.role === 'direction') {
-        const { data } = await supabase.from('bases').select('id, name');
-        setBases(data || []);
-      } else if (user?.baseId) {
-        // Pour les autres rôles, récupérer toutes les bases mais filtrer celle de l'utilisateur
-        const { data } = await supabase.from('bases').select('id, name');
-        setBases((data || []).filter(base => base.id !== user.baseId));
-      }
+      setBases([]);
+      if (!item || !user?.id) return;
+      const { data: source, error: sourceError } = await supabase.from('stock_items').select('product_id').eq('id', item.id).single();
+      if (sourceError || !source?.product_id) return;
+      const [{ data }, { data: levels }] = await Promise.all([
+        supabase.from('bases').select('id, name').order('name'),
+        supabase.from('stock_items').select('base_id').eq('product_id', source.product_id),
+      ]);
+      const occupied = new Set((levels || []).map(level => level.base_id));
+      setBases((data || []).filter(base => !occupied.has(base.id)));
     };
 
     if (isOpen) {
       fetchBases();
       setFormData({
         baseId: '',
-        quantity: item?.quantity || 0,
-        location: item?.location || '',
+        quantity: 0,
+        location: '',
       });
     }
   }, [isOpen, user, item]);
@@ -66,19 +70,14 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
 
     setLoading(true);
     try {
-      const stockData = {
-        name: item.name,
-        reference: item.reference,
-        brand: item.brand,
-        supplier_reference: item.supplierReference,
-        category: item.category,
-        quantity: formData.quantity,
-        min_threshold: item.minThreshold,
-        unit: item.unit,
-        location: formData.location,
-        base_id: formData.baseId,
-        last_updated: new Date().toISOString(),
-      };
+      // Reload the persisted link: never let the legacy insert trigger create a product copy.
+      const { data: source, error: sourceError } = await supabase.from('stock_items').select('product_id').eq('id', item.id).single();
+      if (sourceError) throw sourceError;
+      if (!source?.product_id) throw new Error('La fiche produit de cet article est introuvable.');
+      const { data: existing, error: existingError } = await supabase.from('stock_items').select('id').eq('product_id', source.product_id).eq('base_id', formData.baseId).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) throw new Error('Cet article possède déjà un emplacement dans cette base.');
+      const stockData = buildStockLocation(item, source.product_id, formData.baseId, formData.quantity, formData.location);
 
       const response = await withBrandColumnFallback(
         async () =>
@@ -105,21 +104,22 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
         toast({
           title: 'Marque non enregistrée',
           description:
-            "La colonne 'Marque' n'est pas disponible sur la base de données. L'article dupliqué a été enregistré sans cette information.",
+            "L'emplacement a été enregistré sans cette information.",
         });
       }
 
       toast({
-        title: 'Article dupliqué',
+        title: 'Emplacement ajouté',
         description: `L'article "${item.name}" a été ajouté sur la nouvelle base.`,
       });
 
-      queryClient.invalidateQueries({ queryKey: ['stock'] });
+      invalidateStockQueries(queryClient);
+      await queryClient.invalidateQueries({ queryKey: ['stock-products'] });
       onClose();
-    } catch (error) {
+    } catch (error: unknown) {
       toast({
         title: 'Erreur',
-        description: 'Impossible de dupliquer l\'article.',
+        description: error instanceof Error ? error.message : "Impossible d'ajouter cet emplacement ; vérifiez qu'il n'existe pas déjà et que vous avez accès à cette base.",
         variant: 'destructive',
       });
     } finally {
@@ -134,8 +134,8 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Copy className="h-5 w-5" />
-            Dupliquer l'article
+            <MapPin className="h-5 w-5" />
+            Ajouter un emplacement
           </DialogTitle>
           <DialogDescription>
             Ajouter "{item.name}" sur une autre base avec des paramètres spécifiques.
@@ -169,6 +169,7 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
               id="quantity"
               type="number"
               min="0"
+              step="1"
               value={formData.quantity}
               onChange={(e) => setFormData(prev => ({ ...prev, quantity: parseInt(e.target.value) || 0 }))}
             />
@@ -189,7 +190,7 @@ export function StockDuplicateDialog({ isOpen, onClose, item }: StockDuplicateDi
               Annuler
             </Button>
             <Button type="submit" disabled={loading || !formData.baseId}>
-              {loading ? 'Duplication...' : 'Dupliquer'}
+              {loading ? 'Ajout...' : "Ajouter l'emplacement"}
             </Button>
           </div>
         </form>

@@ -5,3 +5,8 @@
 - [x] Filtrer historiques et analyses sur les sorties validées.
 - [x] Tester permissions, quantités et double validation en base ; parcours visuel testé avec données fictives.
 - [ ] Vérifier sur les comptes réels : bloqué par l’absence de connexion de test à ce Supabase externe.
+
+# Fiches articles et emplacements
+- [x] Corriger l’ajout d’une base pour conserver la fiche produit unique ; tests unitaires réussis.
+- [ ] Restreindre modification/suppression au profil Direction uniquement (précision reçue).
+- [ ] Vérifier ajout, modification et suppression avec un compte réel : connexion de test indisponible sur ce Supabase externe.

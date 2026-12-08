@@ -226,6 +226,7 @@ export default function Stock() {
   const handleDuplicateDialogClose = () => {
     setIsDuplicateDialogOpen(false);
     setDuplicatingItem(null);
+    void refetchStock();
   };
 
   const handleViewDetails = (item: StockItem) => {
