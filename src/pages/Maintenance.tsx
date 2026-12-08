@@ -1,5 +1,6 @@
 import React from 'react';
 import { MaintenanceInterventions } from '@/components/maintenance/MaintenanceInterventions';
+import { PendingPartsApproval } from '@/components/maintenance/PendingPartsApproval';
 import { TechnicianInterventions } from '@/components/maintenance/TechnicianInterventions';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -23,6 +24,7 @@ export default function Maintenance() {
         </div>
       </div>
 
+      {showFullInterface && <PendingPartsApproval />}
       {showFullInterface ? (
         <MaintenanceInterventions />
       ) : (

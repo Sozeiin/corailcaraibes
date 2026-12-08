@@ -38,7 +38,7 @@ export function StockInventoryAnalysis({ baseId, category, timeRange }: StockInv
         .select(`
           *,
           suppliers:last_supplier_id(name),
-          intervention_parts!stock_item_id(quantity, used_at)
+          intervention_parts!stock_item_id(quantity, used_at, approval_status)
         `);
 
       if (baseId) {
@@ -57,7 +57,7 @@ export function StockInventoryAnalysis({ baseId, category, timeRange }: StockInv
           const usedDate = new Date(part.used_at);
           const rangeDate = new Date();
           rangeDate.setDate(rangeDate.getDate() - parseInt(timeRange));
-          return usedDate >= rangeDate;
+          return part.approval_status === 'approved' && usedDate >= rangeDate;
         });
 
         const totalUsed = recentUsage.reduce((sum: number, part: any) => sum + part.quantity, 0);

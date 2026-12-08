@@ -29,14 +29,14 @@ export const InterventionDetailsDialog = ({
   const tz = user?.timezone;
 
   const { data: intervention, isLoading } = useQuery({
-    queryKey: ['intervention-details', interventionId],
+    queryKey: ['intervention-details', user?.id, interventionId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('interventions')
         .select(`
           *,
           boats (name, model),
-          profiles!technician_id (name)
+          profiles!interventions_technician_id_fkey (name)
         `)
         .eq('id', interventionId)
         .single();
@@ -80,7 +80,7 @@ export const InterventionDetailsDialog = ({
   };
 
   const totalPartsCost = intervention?.intervention_parts
-    ? intervention.intervention_parts.reduce((sum, part) => sum + (part.total_cost || 0), 0)
+    ? intervention.intervention_parts.filter(p => p.approval_status === 'approved').reduce((sum, part) => sum + (part.total_cost || 0), 0)
     : 0;
 
   return (
@@ -282,6 +282,7 @@ export const InterventionDetailsDialog = ({
                         <TableRow key={idx}>
                           <TableCell className="font-medium">
                             {part.stock_items?.name || part.part_name}
+                            {part.approval_managed && <div className="mt-1"><Badge variant="outline">{part.approval_status === 'approved' ? 'Validée' : part.approval_status === 'rejected' ? 'Refusée' : 'En attente de validation'}</Badge><p className="text-xs text-muted-foreground">{part.approved_by_name}{part.approved_at ? ` · ${formatDateSafe(part.approved_at, tz)}` : ''}{part.rejection_reason ? ` · ${part.rejection_reason}` : ''}</p></div>}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {part.stock_items?.reference || '-'}

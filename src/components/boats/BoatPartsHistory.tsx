@@ -64,6 +64,7 @@ export const BoatPartsHistory = ({ boatId }: BoatPartsHistoryProps) => {
             technician_id
           )
         `)
+        .eq('approval_status', 'approved')
         .eq('interventions.boat_id', boatId)
         .order('used_at', { ascending: false });
       

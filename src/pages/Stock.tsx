@@ -9,6 +9,7 @@ import { StockDialog } from '@/components/stock/StockDialog';
 import { StockFilters } from '@/components/stock/StockFilters';
 import { StockImportDialog } from '@/components/stock/StockImportDialog';
 import { StockDuplicateDialog } from '@/components/stock/StockDuplicateDialog';
+import { PendingPartsApproval } from '@/components/maintenance/PendingPartsApproval';
 import { StockInventoryDialog } from '@/components/stock/StockInventoryDialog';
 
 import { StockItemDetailsDialog } from '@/components/stock/StockItemDetailsDialog';
@@ -382,6 +383,8 @@ export default function Stock() {
         )}
       </div>
 
+
+      <PendingPartsApproval onValidated={() => { void refetchStock(); }} />
 
       <div className="bg-white rounded-lg shadow-sm border">
         <div className="p-3 sm:p-6 border-b">

@@ -122,6 +122,7 @@ export function BoatHistoryDialog({ isOpen, onClose, boat }: BoatHistoryDialogPr
           *,
           interventions(title, scheduled_date)
         `)
+        .eq('approval_status', 'approved')
         .in('intervention_id', interventionIds)
         .order('used_at', { ascending: false });
 

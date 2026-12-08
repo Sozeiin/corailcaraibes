@@ -35,6 +35,7 @@ export function UsageAnalysis({ stockItemId }: UsageAnalysisProps) {
             )
           )
         `)
+        .eq('approval_status', 'approved')
         .eq('stock_item_id', stockItemId)
         .order('used_at', { ascending: false });
 

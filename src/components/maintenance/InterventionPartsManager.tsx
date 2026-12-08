@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader } from '@zxing/browser';
-import { useQueryClient } from '@tanstack/react-query';
+import { availablePartQuantity, canEditInterventionPart, GUADELOUPE_BASE_ID } from '@/lib/interventionPartRules';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { X } from 'lucide-react';
@@ -28,6 +28,9 @@ export interface InterventionPart {
   availableQuantity?: number;
   reservationId?: string;
   notes?: string;
+  approvalStatus?: string;
+  approvalManaged?: boolean;
+  requestedBy?: string;
 }
 
 interface InterventionPartsManagerProps {
@@ -35,12 +38,16 @@ interface InterventionPartsManagerProps {
   onPartsChange: (parts: InterventionPart[]) => void;
   disabled?: boolean;
   boatId?: string;
+  baseId?: string;
+  requiresApproval?: boolean;
 }
 
-export function InterventionPartsManager({ parts, onPartsChange, disabled = false, boatId }: InterventionPartsManagerProps) {
+export function InterventionPartsManager({ parts, onPartsChange, disabled = false, boatId, baseId, requiresApproval = false }: InterventionPartsManagerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const stockBaseId = baseId || user?.baseId;
+  const managedBase = stockBaseId === GUADELOUPE_BASE_ID;
+  const editable = (part: InterventionPart) => !disabled && canEditInterventionPart(part, user?.id, user?.role !== 'technicien');
   const [stockSearchValue, setStockSearchValue] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState('🔍 Initialisation du scanner...');
@@ -63,21 +70,22 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
 
   // Fetch available stock items
   const { data: stockItems = [] } = useQuery({
-    queryKey: ['stock-items-for-intervention'],
+    queryKey: ['stock-items-for-intervention', user?.id, stockBaseId, parts.filter(p => p.id).map(p => p.id)],
+    enabled: !!user?.id && !!stockBaseId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_items')
-        .select('id,name,reference,quantity,unit_price,stock_reservations(quantity)')
-        .eq('base_id', user?.baseId)
+        .select('id,name,reference,barcode,quantity,unit_price,stock_reservations(quantity,status,intervention_part_id)')
+        .eq('base_id', stockBaseId)
         .order('name');
 
       if (error) throw error;
       return (
         data?.map(item => {
-          const reserved = (item as any).stock_reservations?.reduce((sum: number, r: any) => sum + r.quantity, 0) || 0;
-          return { ...item, quantity: item.quantity - reserved, available_quantity: item.quantity - reserved };
+          const available = availablePartQuantity(item.quantity, item.stock_reservations || [], parts.flatMap(p => p.id ? [p.id] : []));
+          return { ...item, available_quantity: available };
         }) || []
-      ).filter(item => item.available_quantity > 0);
+      ).filter(item => requiresApproval || item.available_quantity > 0);
     }
   });
 
@@ -339,7 +347,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
       
       if (existingPart) {
         // Augmenter la quantité si possible
-        if (existingPart.quantity < (stockItem.available_quantity || 0)) {
+        if (editable(existingPart) && (requiresApproval || existingPart.quantity < (stockItem.available_quantity || 0))) {
           const updatedParts = parts.map(part => 
             part.stockItemId === stockItem.id 
               ? { 
@@ -382,7 +390,9 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
         });
       }
 
-      // Décrémenter automatiquement le stock
+      // Managed Guadeloupe sorties are applied only on save/approval by PostgreSQL.
+      if (managedBase) return;
+      // Existing scanner flow retained for other bases.
       try {
         const { error } = await supabase
           .from('stock_items')
@@ -402,12 +412,12 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             qty: -1,
             movement_type: 'outbound_intervention',
             base_id: user?.baseId || '',
-            actor: user?.email || '',
+            actor: user?.id || '',
             notes: `Sortie automatique pour intervention - Scanner`
           });
 
         // Actualiser les données de stock
-        queryClient.invalidateQueries({ queryKey: ['stock-items-for-intervention'] });
+
         
         toast({
           title: 'Stock mis à jour',
@@ -444,11 +454,12 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
   };
 
   const updatePart = async (index: number, field: keyof InterventionPart, value: any) => {
+    if (!editable(parts[index])) return;
     const updatedParts = [...parts];
 
     if (field === 'quantity') {
-      const max = updatedParts[index].availableQuantity || 0;
-      if (value > max) {
+      const max = updatedParts[index].availableQuantity;
+      if (!requiresApproval && max !== undefined && value > max) {
         return;
       }
       updatedParts[index].quantity = value;
@@ -465,7 +476,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
   };
 
   const removePart = async (index: number) => {
-    const part = parts[index];
+    if (!editable(parts[index])) return;
     // Stock reservation cleanup removed
     const updatedParts = parts.filter((_, i) => i !== index);
     onPartsChange(updatedParts);
@@ -507,7 +518,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                   placeholder="Rechercher une pièce dans le stock..."
                 />
               </div>
-              <Button variant="outline" onClick={addCustomPart}>
+              <Button type="button" variant="outline" onClick={addCustomPart}>
                 Pièce personnalisée
               </Button>
             </div>
@@ -515,6 +526,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             <div className="flex justify-center">
               <Button 
                 variant="outline" 
+                type="button"
                 onClick={startInterventionScan}
                 disabled={isScanning}
                 className="flex items-center gap-2 bg-red-50 hover:bg-red-100 border-red-200 text-red-700"
@@ -527,7 +539,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                 ) : (
                   <>
                     <Scan className="h-4 w-4" />
-                    Scanner Code-barres (Sortie Stock)
+                    {managedBase ? 'Scanner une pièce' : 'Scanner Code-barres (Sortie Stock)'}
                   </>
                 )}
               </Button>
@@ -547,14 +559,16 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <h4 className="font-medium">{part.partName || 'Nouvelle pièce'}</h4>
+                      {(part.approvalManaged || requiresApproval) && <Badge variant="outline">{part.approvalStatus === 'approved' ? 'Validée' : part.approvalStatus === 'rejected' ? 'Refusée' : 'En attente de validation'}</Badge>}
                       {part.stockItemId && (
                         <Badge variant="secondary">
                           Stock: {part.availableQuantity}
                         </Badge>
                       )}
                     </div>
-                    {!disabled && (
+                    {editable(part) && (
                       <Button
+                        type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => removePart(index)}
@@ -573,7 +587,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                            value={part.partName}
                            onChange={(e) => updatePart(index, 'partName', e.target.value)}
                            placeholder="Nom de la pièce"
-                           disabled={disabled}
+                           disabled={!editable(part)}
                          />
                        </div>
                      )}
@@ -584,7 +598,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                           <Select 
                             value={part.componentId || 'none'} 
                             onValueChange={(value) => updatePart(index, 'componentId', value === 'none' ? undefined : value)}
-                            disabled={disabled}
+                            disabled={!editable(part)}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Sélectionner un composant" />
@@ -606,10 +620,10 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                        <Input
                          type="number"
                          min="1"
-                         max={part.availableQuantity || undefined}
+                         max={requiresApproval ? undefined : part.availableQuantity || undefined}
                          value={part.quantity}
                          onChange={(e) => updatePart(index, 'quantity', parseInt(e.target.value) || 1)}
-                         disabled={disabled}
+                         disabled={!editable(part)}
                        />
                      </div>
 
@@ -621,7 +635,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                          step="0.01"
                          value={part.unitCost}
                          onChange={(e) => updatePart(index, 'unitCost', parseFloat(e.target.value) || 0)}
-                         disabled={disabled}
+                         disabled={!editable(part)}
                        />
                      </div>
 
@@ -640,7 +654,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                        value={part.notes || ''}
                        onChange={(e) => updatePart(index, 'notes', e.target.value)}
                        placeholder="Notes sur cette pièce..."
-                       disabled={disabled}
+                       disabled={!editable(part)}
                      />
                    </div>
 
@@ -668,12 +682,12 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
           <DialogHeader>
             <DialogTitle className="text-red-600 flex items-center gap-2">
               <Scan className="h-5 w-5" />
-              Retirer du stock — Intervention
+              {managedBase ? 'Ajouter une pièce — Intervention' : 'Retirer du stock — Intervention'}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground text-center">
-              Placez le code-barres dans la zone. Sortie automatique du stock.
+              {managedBase ? 'Pièce à ajouter' : 'Sortie automatique du stock.'}
             </p>
             <div className="relative mx-auto w-full overflow-hidden rounded-lg border-2 border-red-500 bg-black">
               <video
@@ -687,7 +701,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             </div>
             <p className="text-center text-sm font-medium min-h-[20px]">{scanStatus}</p>
             <div className="flex justify-center">
-              <Button variant="destructive" onClick={stopScan}>
+              <Button type="button" variant="destructive" onClick={stopScan}>
                 <X className="h-4 w-4 mr-1" />
                 Fermer
               </Button>

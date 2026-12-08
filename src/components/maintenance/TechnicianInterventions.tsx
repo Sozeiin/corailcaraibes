@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table';
 import { Intervention } from '@/types';
 import { InterventionCompletionDialog } from './InterventionCompletionDialog';
+import { GUADELOUPE_BASE_ID } from '@/lib/interventionPartRules';
 import { formatDateSafe } from '@/lib/dateUtils';
 
 // Type pour les données de l'intervention depuis Supabase
@@ -55,6 +56,8 @@ export function TechnicianInterventions() {
   const isMartiniqueTechnician =
     user?.role === 'technicien' && user?.baseId === MARTINIQUE_BASE_ID;
   
+  const canUseParts = isMartiniqueTechnician || (user?.role === 'technicien' && user?.baseId === GUADELOUPE_BASE_ID);
+  const [editingIntervention, setEditingIntervention] = useState<Intervention | null>(null);
   const [completingInterventions, setCompletingInterventions] = useState<Set<string>>(new Set());
   const [selectedIntervention, setSelectedIntervention] = useState<InterventionWithBoats | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
@@ -196,9 +199,9 @@ export function TechnicianInterventions() {
             Gérez vos interventions de maintenance au quotidien
           </p>
         </div>
-        {isMartiniqueTechnician && (
+        {canUseParts && (
           <Button
-            onClick={() => setIsInterventionDialogOpen(true)}
+            onClick={() => { setEditingIntervention(null); setIsInterventionDialogOpen(true); }}
             className="bg-marine-600 hover:bg-marine-700"
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -516,7 +519,16 @@ export function TechnicianInterventions() {
                 </div>
               )}
 
-              <div className="flex justify-end space-x-3">
+              <div className="flex flex-wrap justify-end gap-3">
+                {user?.baseId === GUADELOUPE_BASE_ID && <Button variant="outline" onClick={() => {
+                  setEditingIntervention({ id: selectedIntervention.id, title: selectedIntervention.title,
+                    description: selectedIntervention.description || '', boatId: selectedIntervention.boat_id || '',
+                    technicianId: selectedIntervention.technician_id || user.id, status: selectedIntervention.status,
+                    scheduledDate: selectedIntervention.scheduled_date || '', baseId: selectedIntervention.base_id || user.baseId,
+                    createdAt: selectedIntervention.created_at } as Intervention);
+                  setIsDetailDialogOpen(false); setIsInterventionDialogOpen(true);
+                }}>Modifier / Pièces</Button>}
+
                 <Button variant="outline" onClick={handleCloseDetail}>
                   Fermer
                 </Button>
@@ -548,14 +560,14 @@ export function TechnicianInterventions() {
       )}
 
       {/* Dialog de création d'intervention (Martinique uniquement) */}
-      {isMartiniqueTechnician && (
+      {canUseParts && (
         <InterventionDialog
           isOpen={isInterventionDialogOpen}
           onClose={() => {
             setIsInterventionDialogOpen(false);
             queryClient.invalidateQueries({ queryKey: ['technician-interventions'] });
           }}
-          intervention={null}
+          intervention={editingIntervention}
         />
       )}
     </div>

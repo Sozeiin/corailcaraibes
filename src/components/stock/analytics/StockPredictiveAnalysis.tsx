@@ -34,6 +34,7 @@ export function StockPredictiveAnalysis({ baseId, category }: StockPredictiveAna
           *,
           stock_items!inner(id, name, category, quantity, min_threshold, base_id)
         `)
+        .eq('approval_status', 'approved')
         .gte('used_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString());
 
       if (baseId) {

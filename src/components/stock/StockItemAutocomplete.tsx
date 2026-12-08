@@ -125,10 +125,11 @@ export function StockItemAutocomplete({
       </div>
 
       {isOpen && filteredItems.length > 0 && (
-        <Card className="absolute top-full left-0 right-0 sm:right-auto sm:min-w-[600px] md:min-w-[700px] z-[100] mt-1 max-h-[70vh] sm:max-h-80 overflow-y-auto shadow-lg bg-background">
+        <Card className="absolute top-full left-0 right-0 sm:w-full z-[100] mt-1 max-h-[70vh] sm:max-h-80 overflow-y-auto shadow-lg bg-background">
           <div className="p-1">
             {filteredItems.map((item) => (
               <Button
+                type="button"
                 key={item.id}
                 variant="ghost"
                 className="w-full justify-start p-3 h-auto min-h-[3rem] text-left hover:bg-accent transition-colors whitespace-normal"

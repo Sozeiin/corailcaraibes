@@ -43,6 +43,7 @@ export function StockAnalyticsCharts({ baseId, category, timeRange }: StockAnaly
           stock_item_id,
           stock_items!inner(name, category, base_id)
         `)
+        .eq('approval_status', 'approved')
         .gte('used_at', startDate.toISOString())
         .lte('used_at', endDate.toISOString());
 

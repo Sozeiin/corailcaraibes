@@ -38,14 +38,15 @@ export const BoatInterventionHistory = ({ boatId }: BoatInterventionHistoryProps
             quantity,
             unit_cost,
             total_cost,
-            part_name
+            part_name,
+            approval_status
           )
         `)
         .eq('boat_id', boatId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return interventions || [];
+      return (interventions || []).map(i => ({ ...i, intervention_parts: i.intervention_parts.filter(p => p.approval_status === 'approved') }));
     }
   });
 

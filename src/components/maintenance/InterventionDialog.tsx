@@ -36,6 +36,7 @@ import { Intervention, Boat, Base } from '@/types';
 import { InterventionPartsManager, InterventionPart } from './InterventionPartsManager';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Gauge, Wrench } from 'lucide-react';
+import { canEditInterventionPart } from '@/lib/interventionPartRules';
 import { getLocalDateString, formatDateSafe } from '@/lib/dateUtils';
 
 interface InterventionDialogProps {
@@ -75,6 +76,18 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
       scheduledDate: '',
       baseId: '',
       interventionType: 'maintenance',
+    },
+  });
+
+  const selectedBaseId = form.watch('baseId') || user?.baseId;
+  const { data: requiresApproval = false } = useQuery({
+    queryKey: ['intervention-parts-approval-required', user?.id, selectedBaseId],
+    enabled: !!user?.id && !!selectedBaseId,
+    queryFn: async () => {
+      if (!selectedBaseId) return false;
+      const { data, error } = await supabase.rpc('intervention_parts_require_approval', { p_base_id: selectedBaseId });
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -166,7 +179,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
 
   // Fetch existing intervention parts if editing
   const { data: existingParts = [] } = useQuery({
-    queryKey: ['intervention-parts', intervention?.id],
+    queryKey: ['intervention-parts', user?.id, intervention?.id],
     queryFn: async () => {
       if (!intervention?.id) return [];
       
@@ -188,6 +201,10 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         unitCost: part.unit_cost,
         totalCost: part.total_cost,
         notes: part.notes,
+        approvalStatus: part.approval_status,
+        approvalManaged: part.approval_managed,
+        requestedBy: part.requested_by || undefined,
+        componentId: part.component_id || undefined,
         availableQuantity: part.stock_items?.quantity
       }));
     },
@@ -202,7 +219,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         boatId: intervention.boatId,
         technicianId: intervention.technicianId,
         status: intervention.status,
-        scheduledDate: intervention.scheduledDate.split('T')[0],
+        scheduledDate: intervention.scheduledDate?.split('T')[0] || getLocalDateString(user?.timezone),
         baseId: intervention.baseId,
         interventionType: (intervention as any).intervention_type || 'maintenance',
       });
@@ -212,7 +229,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         title: '',
         description: '',
         boatId: defaultBoatId || '',
-        technicianId: '',
+        technicianId: user?.role === 'technicien' ? user.id : '',
         status: 'scheduled',
         scheduledDate: getLocalDateString(user?.timezone),
         baseId: user?.baseId || '',
@@ -244,7 +261,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         return;
       }
 
-      if (interventionParts.some(p => p.stockItemId && p.availableQuantity !== undefined && p.quantity > p.availableQuantity)) {
+      if (!requiresApproval && interventionParts.some(p => !p.id && p.stockItemId && p.availableQuantity !== undefined && p.quantity > p.availableQuantity)) {
         toast({
           title: "Stock insuffisant",
           description: "La quantité demandée dépasse le stock disponible",
@@ -260,7 +277,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         title: data.title,
         description: data.description || null,
         boat_id: data.boatId || null,
-        technician_id: data.technicianId || null,
+        technician_id: user?.role === 'technicien' ? user.id : data.technicianId || null,
         status: data.status as 'scheduled' | 'in_progress' | 'completed' | 'cancelled',
         scheduled_date: data.scheduledDate,
         completed_date: data.status === 'completed' ? getLocalDateString(user?.timezone) : null,
@@ -282,11 +299,6 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         if (error) throw error;
         interventionId = intervention.id;
 
-        // Delete existing parts
-        await supabase
-          .from('intervention_parts')
-          .delete()
-          .eq('intervention_id', intervention.id);
       } else {
         // Create new intervention
         const { data: newIntervention, error } = await supabase
@@ -304,28 +316,24 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         interventionId = newIntervention.id;
       }
 
-      // Insert intervention parts
-      if (interventionParts.length > 0) {
-        const partsData = interventionParts.map(part => ({
-          intervention_id: interventionId,
-          stock_item_id: part.stockItemId || null,
-          component_id: part.componentId || null,
-          part_name: part.partName,
-          quantity: part.quantity,
-          unit_cost: part.unitCost,
-          notes: part.notes || null
-        }));
-
-        const { error: partsError } = await supabase
-          .from('intervention_parts')
-          .insert(partsData);
-
-        if (partsError) throw partsError;
-
-        const reservationIds = interventionParts
-          .filter(p => p.reservationId)
-          .map(p => p.reservationId as string);
-        // Stock reservations removed for simplicity
+      // Preserve approved rows and their identities; only edit mutable pending rows.
+      const editablePart = (part: InterventionPart) => canEditInterventionPart(part, user?.id, user?.role !== 'technicien');
+      const removed = existingParts.filter(p => !interventionParts.some(current => current.id === p.id) && editablePart(p));
+      if (removed.length) {
+        const { error } = await supabase.from('intervention_parts').delete().in('id', removed.map(p => p.id));
+        if (error) throw error;
+      }
+      for (const part of interventionParts) {
+        if (part.id && !editablePart(part)) continue;
+        const values = {
+          intervention_id: interventionId, stock_item_id: part.stockItemId || null,
+          component_id: part.componentId || null, part_name: part.partName,
+          quantity: part.quantity, unit_cost: part.unitCost, notes: part.notes || null,
+        };
+        const result = part.id
+          ? await supabase.from('intervention_parts').update(values).eq('id', part.id)
+          : await supabase.from('intervention_parts').insert(values);
+        if (result.error) throw result.error;
       }
 
       // Envoyer une notification au technicien si assigné
@@ -561,6 +569,8 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
               onPartsChange={setInterventionParts}
               disabled={isSubmitting}
               boatId={form.watch('boatId')}
+              baseId={selectedBaseId}
+              requiresApproval={requiresApproval}
             />
 
             <div className="flex justify-end space-x-3 pt-4">

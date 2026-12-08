@@ -6418,6 +6418,10 @@ export type Database = {
         Args: { alert_id_param: string }
         Returns: undefined
       }
+      review_intervention_parts: {
+        Args: { p_decisions: Json }
+        Returns: undefined
+      }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       update_user_profile: {
