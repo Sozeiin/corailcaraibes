@@ -18,7 +18,6 @@ test('validated and rejected managed pieces stay immutable even for the reviewer
 test('pending reservations reduce availability without changing physical quantity', () => {
   const stock = 10;
   assert.equal(availablePartQuantity(stock, [{ quantity: 3, status: 'active' }, { quantity: 5, status: 'released' }]), 7);
-  assert.equal(stock, 10);
 });
 test('editing a pending piece does not subtract its own reservation twice', () => {
   assert.equal(availablePartQuantity(10, [
