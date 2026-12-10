@@ -16,6 +16,7 @@ export interface StockProduct {
   brand?: string;
   barcode?: string;
   photoUrl?: string;
+  supplierReference?: string;
   levels: StockProductLevel[];
   totalQuantity: number;
   totalThreshold: number;
@@ -34,10 +35,11 @@ export function useStockProducts() {
 
   return useQuery({
     queryKey: ['stock-products', user?.id, user?.role, user?.baseId],
-    enabled: !!user?.id && (isGlobalStockRole(user?.role) || !!user?.baseId),
+    enabled: !!user?.id,
     staleTime: 30 * 1000,
     queryFn: async (): Promise<StockProduct[]> => {
-      const [{ data: items, error }, { data: bases }] = await Promise.all([
+      const [{ data: catalog, error: catalogError }, { data: items, error }, { data: bases }] = await Promise.all([
+        supabase.from('stock_products').select('*').order('name', { ascending: true }),
         supabase
           .from('stock_items')
           .select('*')
@@ -45,10 +47,29 @@ export function useStockProducts() {
         supabase.from('bases').select('id, name'),
       ]);
 
+      if (catalogError) throw catalogError;
       if (error) throw error;
 
       const baseNames = new Map((bases || []).map((b: any) => [b.id, b.name]));
       const products = new Map<string, StockProduct>();
+
+      // The catalog is shared by every base: articles without local stock are listed with no level.
+      (catalog || []).forEach((product: any) => {
+        products.set(product.id, {
+          productId: product.id,
+          name: product.name,
+          reference: product.reference || '',
+          category: product.category || '',
+          unit: product.unit || '',
+          brand: product.brand || '',
+          barcode: product.barcode || '',
+          photoUrl: product.photo_url || '',
+          supplierReference: product.supplier_reference || '',
+          levels: [],
+          totalQuantity: 0,
+          totalThreshold: 0,
+        });
+      });
 
       (items || []).forEach((item: any) => {
         const productId = item.product_id || item.id;

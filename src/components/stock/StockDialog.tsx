@@ -192,6 +192,19 @@ export function StockDialog({ isOpen, onClose, item }: StockDialogProps) {
       let result;
       let usedBrandFallback = false;
 
+      if (item?.productId) {
+        // Shared details live on the catalog article; the base row keeps only its own stock data.
+        const { error: productError } = await supabase.from('stock_products').update({
+          name: data.name,
+          reference: data.reference || null,
+          brand: data.brand || null,
+          category: data.category,
+          unit: data.unit,
+          photo_url: data.photoUrl || null,
+        }).eq('id', item.productId);
+        if (productError) throw productError;
+      }
+
       if (item) {
         const response = await withBrandColumnFallback(
           async () =>

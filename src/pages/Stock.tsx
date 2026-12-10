@@ -3,6 +3,7 @@ import { useOfflineData } from '@/lib/hooks/useOfflineData';
 import { Plus, Search, FileSpreadsheet, Download, ClipboardList, ShoppingCart, Merge, Printer } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { canManageStockArticles } from '@/lib/stockPermissions';
+import { useCanCreateCatalogArticle } from '@/hooks/useCanCreateCatalogArticle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,7 +11,7 @@ import { StockTable } from '@/components/stock/StockTable';
 import { StockDialog } from '@/components/stock/StockDialog';
 import { StockFilters } from '@/components/stock/StockFilters';
 import { StockImportDialog } from '@/components/stock/StockImportDialog';
-import { StockDuplicateDialog } from '@/components/stock/StockDuplicateDialog';
+import { StockDuplicateDialog, CatalogArticleRef } from '@/components/stock/StockDuplicateDialog';
 import { PendingPartsApproval } from '@/components/maintenance/PendingPartsApproval';
 import { StockInventoryDialog } from '@/components/stock/StockInventoryDialog';
 
@@ -63,6 +64,8 @@ function createItemLabel(item: StockItem): StockLabel {
 export default function Stock() {
   const { user } = useAuth();
   const canEditArticles = canManageStockArticles(user?.role);
+  const canCreateArticles = useCanCreateCatalogArticle();
+  const [stockView, setStockView] = useState<'local' | 'catalog'>('local');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBase, setSelectedBase] = useState('all');
@@ -72,7 +75,7 @@ export default function Stock() {
   const [isInventoryDialogOpen, setIsInventoryDialogOpen] = useState(false);
   const [isDuplicateDialogOpen, setIsDuplicateDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
-  const [duplicatingItem, setDuplicatingItem] = useState<StockItem | null>(null);
+  const [duplicatingItem, setDuplicatingItem] = useState<CatalogArticleRef | null>(null);
   const [detailsItem, setDetailsItem] = useState<StockItem | null>(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [detailsProduct, setDetailsProduct] = useState<StockProduct | null>(null);
@@ -103,10 +106,10 @@ export default function Stock() {
     const params = new URLSearchParams(location.search);
     if (params.get('create') === '1') {
       setEditingItem(null);
-      setIsDialogOpen(true);
+      if (canCreateArticles) setIsDialogOpen(true);
       navigate('/stock', { replace: true });
     }
-  }, [location.search, navigate]);
+  }, [location.search, navigate, canCreateArticles]);
 
   // Get bases for filter first
   const { data: bases = [] } = useOfflineData<any>({ table: 'bases' });
@@ -191,7 +194,7 @@ export default function Stock() {
           product.brand?.toLowerCase().includes(term) ||
           product.levels.some((l) => l.supplierReference?.toLowerCase().includes(term));
         const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
-        const matchesBase = selectedBase === 'all' || product.levels.some((l) => l.baseId === selectedBase);
+        const matchesBase = !isGlobalRole || selectedBase === 'all' || product.levels.some((l) => l.baseId === selectedBase);
         const relevantLevels = selectedBase === 'all'
           ? product.levels
           : product.levels.filter((l) => l.baseId === selectedBase);
@@ -200,7 +203,7 @@ export default function Stock() {
         return matchesSearch && matchesCategory && matchesBase && matchesLowStock;
       })
       .map((product) => {
-        if (selectedBase === 'all') return product;
+        if (!isGlobalRole || selectedBase === 'all') return product;
         const levels = product.levels.filter((l) => l.baseId === selectedBase);
         return {
           ...product,
@@ -210,7 +213,7 @@ export default function Stock() {
         };
       });
 
-  }, [stockProducts, searchTerm, selectedCategory, selectedBase, showLowStock]);
+  }, [stockProducts, searchTerm, selectedCategory, selectedBase, showLowStock, isGlobalRole]);
 
   const getStockStatus = (item: StockItem) => {
     if (item.quantity === 0) {
@@ -302,7 +305,8 @@ export default function Stock() {
   };
 
   const handleDuplicate = (item: StockItem) => {
-    setDuplicatingItem(item);
+    if (!item.productId) return;
+    setDuplicatingItem({ productId: item.productId, name: item.name });
     setIsDuplicateDialogOpen(true);
   };
 
@@ -405,8 +409,8 @@ export default function Stock() {
 
   const handleAddLocation = (product: StockProduct) => {
     setIsProductDetailsOpen(false);
-    const level = product.levels[0];
-    if (level) handleDuplicate(level);
+    setDuplicatingItem({ productId: product.productId, name: product.name });
+    setIsDuplicateDialogOpen(true);
   };
 
   const handleEditProduct = (product: StockProduct) => {
@@ -489,14 +493,14 @@ export default function Stock() {
               </Button>
             )}
 
-            <Button
+            {canCreateArticles && <Button
               onClick={() => setIsDialogOpen(true)}
               className="bg-marine-600 hover:bg-marine-700 text-sm"
             >
               <Plus className="h-4 w-4 mr-2" />
               <span className="hidden xs:inline">Ajouter un article</span>
               <span className="xs:hidden">Ajouter</span>
-            </Button>
+            </Button>}
           </div>
         )}
       </div>
@@ -517,6 +521,17 @@ export default function Stock() {
               />
             </div>
           </div>
+
+          {!isGlobalRole && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Affichage du stock">
+              <Button size="sm" variant={stockView === 'local' ? 'default' : 'outline'} onClick={() => setStockView('local')}>
+                Uniquement en stock chez nous
+              </Button>
+              <Button size="sm" variant={stockView === 'catalog' ? 'default' : 'outline'} onClick={() => setStockView('catalog')}>
+                Tout le catalogue
+              </Button>
+            </div>
+          )}
 
           <StockFilters
             categories={categories}
@@ -563,15 +578,15 @@ export default function Stock() {
             </div>
           )}
 
-          {isGlobalRole ? (
+          {isGlobalRole || stockView === 'catalog' ? (
             <StockProductTable
               products={filteredProducts}
-              bases={bases}
+              bases={isGlobalRole ? bases : bases.filter((base: any) => base.id === user?.baseId)}
               isLoading={isLoadingProducts}
               onViewDetails={handleViewProductDetails}
               onRequestPurchase={handleProductPurchase}
               canRequestPurchase={canRequestPurchase}
-              filteredBaseId={selectedBase}
+              filteredBaseId={isGlobalRole ? selectedBase : user?.baseId}
               onEdit={canEditArticles ? handleEditProduct : undefined}
               onDelete={canEditArticles ? handleDeleteProduct : undefined}
               selectedIds={selectedLabelIds}

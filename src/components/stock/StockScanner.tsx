@@ -25,12 +25,14 @@ import { StockItemAutocomplete } from './StockItemAutocomplete';
 import { OrderLinkDialog } from './OrderLinkDialog';
 import { StockMovementDialog } from './StockMovementDialog';
 import { ShipmentReceptionDialog } from '../shipments/ShipmentReceptionDialog';
-import { searchGlobalStockItems, createLocalStockCopy, GlobalStockItem } from '@/lib/stockUtils';
+import { useCanCreateCatalogArticle } from '@/hooks/useCanCreateCatalogArticle';
 import { safeRemoveChild, safeRemoveById, safeRemoveBySelector } from '@/lib/domUtils';
 
 interface StockScannerProps {
   stockItems: any[];
   onRefreshStock?: () => void;
+  /** Base whose stock is changed; fixed to the user's base for base roles. */
+  activeBaseId: string;
 }
 
 interface ScannedOperation {
@@ -43,11 +45,14 @@ interface ScannedOperation {
   status: 'pending' | 'completed' | 'error';
   isImported?: boolean;
   sourceBase?: string;
+  /** Stable id so a retried operation is never counted twice. */
+  movementId: string;
 }
 
-export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) {
+export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: StockScannerProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+  const canCreateArticles = useCanCreateCatalogArticle();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const [currentOperation, setCurrentOperation] = useState<'add' | 'remove' | null>(null);
@@ -407,7 +412,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
         `)
         .or(`item_reference.ilike.%${code}%,item_name.ilike.%${code}%`)
         .eq('box.preparation.status', 'shipped')
-        .eq('box.preparation.destination_base_id', user?.baseId);
+        .eq('box.preparation.destination_base_id', activeBaseId);
 
       if (error) throw error;
 
@@ -535,7 +540,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       let { data: existingItem, error: searchError } = await supabase
         .from('stock_items')
         .select('*')
-        .eq('base_id', user?.baseId)
+        .eq('base_id', activeBaseId)
         .or(`reference.eq.${itemData.item_reference},name.eq.${itemData.item_name}`)
         .maybeSingle();
 
@@ -556,7 +561,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
           min_threshold: 1,
           unit: itemData.unit || 'pièce',
           location: `Reçu de ${shipment.source_base?.name || 'expédition'}`,
-          base_id: user?.baseId,
+          base_id: activeBaseId,
         })
         .select()
         .single();
@@ -597,7 +602,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
     // 1. Recherche locale d'abord - PRIORITÉ AU CODE-BARRES
     // a) Recherche par code-barres exact (priorité absolue)
     let stockItem = stockItems.find(item => 
-      item.barcode && item.barcode.toLowerCase() === trimmedCode.toLowerCase()
+      [item.barcode, item.catalogBarcode].some((candidate: string | undefined) => candidate && candidate.trim().toLowerCase() === trimmedCode.toLowerCase())
     );
     if (stockItem) {
       matchType = 'Code-barres exact';
@@ -636,71 +641,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       }
     }
 
-    // 2. Si pas trouvé localement, recherche globale
-    if (!stockItem) {
-      console.log('Article non trouvé localement, recherche globale...');
-      
-      try {
-        const globalItem = await searchGlobalStockItems(trimmedCode);
-        
-        if (globalItem && globalItem.baseId !== user?.baseId) {
-          console.log('Article trouvé dans une autre base:', globalItem);
-          
-          // Créer une copie locale automatiquement
-          const copyResult = await createLocalStockCopy(
-            globalItem,
-            user?.baseId || '',
-            operation === 'add' ? 1 : 0,
-            `Importé de ${globalItem.baseName}`
-          );
-
-          if (copyResult.success) {
-            // Transformer l'item global en format local
-            stockItem = {
-              id: copyResult.itemId,
-              name: globalItem.name,
-              reference: globalItem.reference,
-              category: globalItem.category,
-              quantity: operation === 'add' ? 1 : 0,
-              minThreshold: globalItem.minThreshold,
-              unit: globalItem.unit,
-              location: `Importé de ${globalItem.baseName}`,
-              baseId: user?.baseId,
-              lastUpdated: new Date().toISOString()
-            };
-            
-            matchType = `Importé de ${globalItem.baseName}`;
-            isImported = true;
-            sourceBase = globalItem.baseName;
-            
-            // Actualiser les données de stock
-            queryClient.invalidateQueries({ queryKey: ['stock'] });
-            
-            toast({
-              title: 'Article importé',
-              description: `${globalItem.name} importé depuis ${globalItem.baseName} et ajouté à votre stock`,
-            });
-          } else {
-            toast({
-              title: 'Erreur d\'importation',
-              description: copyResult.error || 'Impossible d\'importer l\'article',
-              variant: 'destructive'
-            });
-            return;
-          }
-        }
-      } catch (error) {
-        console.error('Erreur lors de la recherche globale:', error);
-        
-        // Si erreur de recherche globale, proposer la création
-        console.log('❌ Global search error, opening create dialog:', error);
-        console.log('Setting codeToCreate to:', trimmedCode);
-        setCodeToCreate(trimmedCode);
-        setIsCreateDialogOpen(true);
-        console.log('CreateDialog should be open now');
-        return;
-      }
-    }
+    // 2. The scanner list already holds the whole shared catalog for the active base.
 
     // 3. Recherche approximative locale si toujours pas trouvé
     if (!stockItem && trimmedCode.length >= 5) {
@@ -716,6 +657,15 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
     }
 
     // 4. Si toujours pas trouvé, proposer la création
+    if (!stockItem && !canCreateArticles) {
+      toast({
+        title: 'Article inconnu du catalogue',
+        description: `Aucune référence ne correspond à « ${trimmedCode} ». Demandez sa création à une personne autorisée.`,
+        variant: 'destructive'
+      });
+      return;
+    }
+
     if (!stockItem) {
       console.log('❌ No stock item found, opening create dialog');
       console.log('Setting codeToCreate to:', trimmedCode);
@@ -739,7 +689,8 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       stockItem,
       status: 'pending',
       isImported,
-      sourceBase
+      sourceBase,
+      movementId: crypto.randomUUID()
     };
     
     console.log('➕ Adding new operation to list:', newOperation);
@@ -771,7 +722,8 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       operation: currentOperation,
       quantity: 1,
       stockItem: item,
-      status: 'pending'
+      status: 'pending',
+      movementId: crypto.randomUUID()
     };
     
     setOperations(prev => [newOperation, ...prev.slice(0, 9)]);
@@ -809,17 +761,17 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
         operation: operation.operation
       });
 
-      const { error } = await supabase
-        .from('stock_items')
-        .update({ 
-          quantity: newQuantity,
-          last_updated: new Date().toISOString()
-        })
-        .eq('id', operation.stockItem.id);
-
-      console.log('📊 Résultat mise à jour stock:', { error });
+      // One database operation updates the base stock and its history together.
+      const { data: savedItem, error } = await (supabase as any).rpc('adjust_catalog_stock', {
+        p_product_id: operation.stockItem.productId,
+        p_base_id: activeBaseId,
+        p_delta: operation.operation === 'add' ? operation.quantity : -operation.quantity,
+        p_location: '',
+        p_scan_event_id: operation.movementId,
+      });
 
       if (error) throw error;
+      const savedStockItemId = (savedItem as { id?: string } | null)?.id || operation.stockItem.id;
 
       setOperations(prev => 
         prev.map(op => 
@@ -846,7 +798,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
           const { data: shipmentReceptionResult, error: shipmentError } = await supabase
             .rpc('handle_shipment_item_reception', {
               item_sku: operation.code,
-              destination_base_id: user?.baseId,
+              destination_base_id: activeBaseId,
               received_by_user_id: user?.id
             });
 
@@ -874,7 +826,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       if (operation.operation === 'remove') {
         setMovementData({
           stockItem: {
-            id: operation.stockItem.id,
+            id: savedStockItemId,
             name: operation.stockItem.name,
             quantity: newQuantity
           },
@@ -895,7 +847,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
       
       toast({
         title: 'Erreur',
-        description: 'Impossible de mettre à jour le stock',
+        description: error instanceof Error ? error.message : (error as { message?: string })?.message || 'Impossible de mettre à jour le stock',
         variant: 'destructive'
       });
     }
@@ -923,7 +875,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
     setIsCreateDialogOpen(false);
   };
 
-  const canManageStock = user?.role === 'direction' || user?.role === 'chef_base' || user?.role === 'technicien';
+  const canManageStock = ['direction', 'chef_base', 'technicien', 'administratif'].includes(user?.role || '');
 
   // Debug logs pour vérifier les permissions
   console.log('StockScanner - User data:', { 
@@ -940,7 +892,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
           Accès non autorisé. Contactez votre administrateur.
         </p>
         <p className="text-sm text-muted-foreground mt-2">
-          Rôle requis: direction, chef_base ou technicien
+          Rôle requis: direction, administratif, chef de base ou technicien
         </p>
         {user && (
           <p className="text-xs text-muted-foreground mt-1">
@@ -1141,7 +1093,7 @@ export function StockScanner({ stockItems, onRefreshStock }: StockScannerProps) 
             setIsOrderLinkDialogOpen(false);
             setPendingLinkOperation(null);
           }}
-          stockItemId={pendingLinkOperation.stockItem.id}
+          stockItemId={pendingLinkOperation.stockItem.stockItemId || pendingLinkOperation.stockItem.id}
           stockItemName={pendingLinkOperation.stockItem.name}
           quantityReceived={pendingLinkOperation.quantity}
         />

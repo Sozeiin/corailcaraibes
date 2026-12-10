@@ -10,3 +10,6 @@
 - Preserve intervention-part row identities when editing: approved or rejected managed rows are immutable, and only pending owned requests may be modified.
 - Adding a stock location must reuse the persisted stock_items.product_id and refresh product and location queries; omitting that link creates a duplicate master via the legacy trigger.
 - Stock master edits synchronize shared fields across locations through stock_private triggers; item-management guards enforce authorization and reject deletion of referenced locations to preserve history.
+- The stock catalog (`stock_products`) is shared by all bases; `stock_items` holds only per-base quantity/location, and DB triggers re-copy catalog metadata so local writes can never erase photos or details.
+- Catalog creation is gated by `catalog_creation_permissions` via `can_create_catalog_article()`; only Direction writes grants, so the permission cannot be self-assigned.
+- Scanner stock changes go through `adjust_catalog_stock` (base-scoped, idempotent per movement id, stock and history in one transaction).

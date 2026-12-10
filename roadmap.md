@@ -17,8 +17,9 @@
 - [x] Tester la répétition, la pagination et le PDF généré ; parcours connecté indisponible sur ce Supabase externe.
 
 # Catalogue indépendant des bases
-- [ ] Sécuriser permission individuelle de création et stocks locaux ; préserver les photos.
-- [ ] Afficher tout le catalogue et permettre la mise en stock locale.
-- [ ] Ajouter le choix de base au scanner Direction et reconnaître le catalogue.
-- [ ] Ajouter la permission à la création et modification des utilisateurs.
-- [ ] Tester les droits, l’isolation des bases et les flux ; vérifier le parcours connecté si disponible.
+- [x] Sécuriser permission individuelle de création et stocks locaux ; préserver les photos.
+- [x] Afficher tout le catalogue et permettre la mise en stock locale.
+- [x] Ajouter le choix de base au scanner Direction et reconnaître le catalogue.
+- [x] Ajouter la permission à la création et modification des utilisateurs.
+- [x] Tester les droits et l’isolation des bases en base de données.
+- [ ] Vérifier le parcours connecté : connexion de test indisponible sur ce Supabase externe.

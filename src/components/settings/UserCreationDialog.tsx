@@ -7,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/contexts/AuthContext";
+import { saveCatalogCreationPermission } from "@/lib/catalogPermission";
 
 interface UserCreationDialogProps {
   open: boolean;
@@ -16,12 +19,14 @@ interface UserCreationDialogProps {
 export function UserCreationDialog({ open, onOpenChange }: UserCreationDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     role: "technicien" as "direction" | "chef_base" | "technicien" | "administratif",
     base_id: "" as string,
+    canCreateArticles: false,
   });
 
   // Fetch bases for selection
@@ -42,7 +47,7 @@ export function UserCreationDialog({ open, onOpenChange }: UserCreationDialogPro
     mutationFn: async (data: typeof formData) => {
       // Create user with auth - pass all data in metadata for trigger
       const redirectUrl = `${window.location.origin}/`;
-      const { error: authError } = await supabase.auth.signUp({
+      const { data: signUpData, error: authError } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         options: {
@@ -56,6 +61,10 @@ export function UserCreationDialog({ open, onOpenChange }: UserCreationDialogPro
       });
 
       if (authError) throw authError;
+      if (data.canCreateArticles && data.role !== 'direction') {
+        if (!signUpData.user?.id) throw new Error("Utilisateur créé, mais la permission de création d'articles n'a pas pu être enregistrée.");
+        await saveCatalogCreationPermission(signUpData.user.id, true, currentUser?.id);
+      }
     },
     onSuccess: () => {
       toast({
@@ -69,6 +78,7 @@ export function UserCreationDialog({ open, onOpenChange }: UserCreationDialogPro
         password: "",
         role: "technicien",
         base_id: "",
+        canCreateArticles: false,
       });
       onOpenChange(false);
     },
@@ -163,6 +173,20 @@ export function UserCreationDialog({ open, onOpenChange }: UserCreationDialogPro
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+
+          <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+            <div>
+              <Label htmlFor="can-create-articles">Autoriser la création d'articles dans le catalogue</Label>
+              <p className="text-xs text-muted-foreground">La Direction a toujours ce droit.</p>
+            </div>
+            <Switch
+              id="can-create-articles"
+              checked={formData.role === 'direction' || formData.canCreateArticles}
+              disabled={formData.role === 'direction'}
+              onCheckedChange={(checked) => setFormData({ ...formData, canCreateArticles: checked })}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

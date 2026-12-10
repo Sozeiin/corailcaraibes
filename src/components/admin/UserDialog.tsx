@@ -7,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/contexts/AuthContext";
+import { loadCatalogCreationPermission, saveCatalogCreationPermission } from "@/lib/catalogPermission";
 
 interface UserDialogProps {
   open: boolean;
@@ -22,11 +25,13 @@ interface UserDialogProps {
 export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     role: "technicien" as "direction" | "chef_base" | "technicien" | "administratif",
+    canCreateArticles: false,
   });
 
   useEffect(() => {
@@ -36,13 +41,18 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
         email: user.email || "",
         password: "",
         role: (user.role || "technicien") as "direction" | "chef_base" | "technicien" | "administratif",
+        canCreateArticles: false,
       });
+      void loadCatalogCreationPermission(user.id)
+        .then((granted) => setFormData((current) => ({ ...current, canCreateArticles: granted })))
+        .catch(() => undefined);
     } else {
       setFormData({
         name: "",
         email: "",
         password: "",
         role: "technicien",
+        canCreateArticles: false,
       });
     }
   }, [user, open]);
@@ -60,9 +70,10 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
           .eq('id', user.id);
 
         if (profileError) throw profileError;
+        if (data.role !== 'direction') await saveCatalogCreationPermission(user.id, data.canCreateArticles, currentUser?.id);
       } else {
         // Create new user
-        const { error: authError } = await supabase.auth.signUp({
+        const { data: signUpData, error: authError } = await supabase.auth.signUp({
           email: data.email,
           password: data.password,
           options: {
@@ -74,6 +85,10 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
         });
 
         if (authError) throw authError;
+        if (data.canCreateArticles && data.role !== 'direction') {
+          if (!signUpData.user?.id) throw new Error("Utilisateur créé, mais la permission de création d'articles n'a pas pu être enregistrée.");
+          await saveCatalogCreationPermission(signUpData.user.id, true, currentUser?.id);
+        }
       }
     },
     onSuccess: () => {
@@ -163,6 +178,20 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
                 <SelectItem value="administratif">Administratif</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+
+          <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+            <div>
+              <Label htmlFor="can-create-articles">Autoriser la création d'articles dans le catalogue</Label>
+              <p className="text-xs text-muted-foreground">La Direction a toujours ce droit.</p>
+            </div>
+            <Switch
+              id="can-create-articles"
+              checked={formData.role === 'direction' || formData.canCreateArticles}
+              disabled={formData.role === 'direction'}
+              onCheckedChange={(checked) => setFormData({ ...formData, canCreateArticles: checked })}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-4">

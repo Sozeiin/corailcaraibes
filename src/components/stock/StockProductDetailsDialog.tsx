@@ -84,7 +84,7 @@ export function StockProductDetailsDialog({
           <div className="pt-2 flex flex-wrap gap-2">
             {onAddLocation && <Button variant="outline" className="w-full sm:w-auto whitespace-normal" onClick={() => onAddLocation(product)}>
               <MapPin className="h-4 w-4 mr-2 shrink-0" />
-              <span>Ajouter cet article à une autre base</span>
+              <span>Mettre en stock sur une base</span>
             </Button>}
             {canEdit && onEditProduct && <Button variant="outline" onClick={() => onEditProduct(product)}><Edit className="h-4 w-4 mr-2" />Modifier la fiche</Button>}
             {canEdit && onDeleteProduct && <Button variant="outline" className="text-destructive" onClick={() => onDeleteProduct(product)}><Trash2 className="h-4 w-4 mr-2" />Supprimer la fiche</Button>}

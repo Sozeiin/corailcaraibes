@@ -12,10 +12,14 @@ import { UserPermissions } from './UserPermissions';
 import { UserCreationDialog } from './UserCreationDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/contexts/AuthContext';
+import { loadCatalogCreationPermission, saveCatalogCreationPermission } from '@/lib/catalogPermission';
 
 export function UserSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
   const [editingUser, setEditingUser] = useState<any>(null);
   const [expandedPermissions, setExpandedPermissions] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -51,12 +55,14 @@ export function UserSettings() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const { canCreateArticles, ...profileData } = data;
       const { error } = await supabase
         .from('profiles')
-        .update(data)
+        .update(profileData)
         .eq('id', id);
       
       if (error) throw error;
+      if (profileData.role !== 'direction') await saveCatalogCreationPermission(id, canCreateArticles === true, currentUser?.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -151,8 +157,15 @@ export function UserSettings() {
       name: user.name || '',
       email: user.email || '',
       role: user.role || 'technicien',
-      base_id: user.base_id || ''
+      base_id: user.base_id || '',
+      canCreateArticles: false,
     });
+
+    React.useEffect(() => {
+      void loadCatalogCreationPermission(user.id)
+        .then((granted) => setFormData((current: any) => ({ ...current, canCreateArticles: granted })))
+        .catch(() => undefined);
+    }, [user.id]);
 
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
@@ -219,6 +232,20 @@ export function UserSettings() {
             </Select>
           </div>
         </div>
+
+
+        <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+            <div>
+              <Label htmlFor="can-create-articles">Autoriser la création d'articles dans le catalogue</Label>
+              <p className="text-xs text-muted-foreground">La Direction a toujours ce droit.</p>
+            </div>
+            <Switch
+              id="can-create-articles"
+              checked={formData.role === 'direction' || formData.canCreateArticles}
+              disabled={formData.role === 'direction'}
+              onCheckedChange={(checked) => setFormData({ ...formData, canCreateArticles: checked })}
+            />
+          </div>
 
         <div className="flex gap-2">
           <Button type="submit" disabled={updateMutation.isPending}>
