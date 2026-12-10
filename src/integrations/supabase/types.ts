@@ -1504,6 +1504,46 @@ export type Database = {
           },
         ]
       }
+      catalog_creation_permissions: {
+        Row: {
+          created_at: string
+          granted: boolean
+          granted_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted?: boolean
+          granted_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted?: boolean
+          granted_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_creation_permissions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_creation_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channel_members: {
         Row: {
           channel_id: string
@@ -4905,6 +4945,7 @@ export type Database = {
           name: string
           photo_url: string | null
           reference: string | null
+          supplier_reference: string | null
           unit: string | null
           updated_at: string
         }
@@ -4918,6 +4959,7 @@ export type Database = {
           name: string
           photo_url?: string | null
           reference?: string | null
+          supplier_reference?: string | null
           unit?: string | null
           updated_at?: string
         }
@@ -4930,6 +4972,7 @@ export type Database = {
           name?: string
           photo_url?: string | null
           reference?: string | null
+          supplier_reference?: string | null
           unit?: string | null
           updated_at?: string
         }
@@ -6240,6 +6283,16 @@ export type Database = {
         Args: { order_id_param: string; selected_items?: Json }
         Returns: Json
       }
+      adjust_catalog_stock: {
+        Args: {
+          p_base_id: string
+          p_delta: number
+          p_location?: string
+          p_product_id: string
+          p_scan_event_id?: string
+        }
+        Returns: Json
+      }
       approve_intervention_part: {
         Args: { p_part_id: string; p_quantity: number }
         Returns: undefined
@@ -6257,6 +6310,10 @@ export type Database = {
         Returns: string
       }
       can_complete_interventions: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      can_create_catalog_article: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
