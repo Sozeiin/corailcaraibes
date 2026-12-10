@@ -33,9 +33,11 @@ BEGIN
   item := public.adjust_catalog_stock(product,chef_base,3,'B3',scan);
   SELECT quantity,photo_url INTO qty,photo FROM public.stock_items WHERE product_id=product AND base_id=chef_base;
   IF qty<>3 OR photo IS DISTINCT FROM 'photo-test.jpg' THEN RAISE EXCEPTION 'FAIL: local stock % %',qty,photo; END IF;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',director,'role','authenticated')::text, true);
   UPDATE public.stock_items SET quantity=4, photo_url=NULL WHERE product_id=product AND base_id=chef_base;
   IF (SELECT photo_url FROM public.stock_items WHERE product_id=product AND base_id=chef_base) IS DISTINCT FROM 'photo-test.jpg' THEN RAISE EXCEPTION 'FAIL: photo erased'; END IF;
   -- 6. Chef cannot touch another base.
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',chef,'role','authenticated')::text, true);
   failed := false;
   BEGIN item := public.adjust_catalog_stock(product,other_base,1,'',gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN failed := true; END;
   IF NOT failed THEN RAISE EXCEPTION 'FAIL: other base write'; END IF;
