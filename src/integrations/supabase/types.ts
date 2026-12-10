@@ -2373,6 +2373,8 @@ export type Database = {
           base_id: string | null
           boat_id: string | null
           completed_at: string | null
+          completed_by: string | null
+          completed_by_name: string | null
           completed_date: string | null
           component_id: string | null
           created_at: string | null
@@ -2402,6 +2404,8 @@ export type Database = {
           base_id?: string | null
           boat_id?: string | null
           completed_at?: string | null
+          completed_by?: string | null
+          completed_by_name?: string | null
           completed_date?: string | null
           component_id?: string | null
           created_at?: string | null
@@ -2430,6 +2434,8 @@ export type Database = {
           base_id?: string | null
           boat_id?: string | null
           completed_at?: string | null
+          completed_by?: string | null
+          completed_by_name?: string | null
           completed_date?: string | null
           component_id?: string | null
           created_at?: string | null
@@ -2474,6 +2480,13 @@ export type Database = {
             columns: ["boat_id"]
             isOneToOne: false
             referencedRelation: "boats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_completed_by_fkey"
+            columns: ["completed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
