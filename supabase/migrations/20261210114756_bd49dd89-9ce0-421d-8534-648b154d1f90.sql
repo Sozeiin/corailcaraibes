@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.set_intervention_completed_by() FROM PUBLIC, anon, authenticated;

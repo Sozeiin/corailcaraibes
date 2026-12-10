@@ -112,6 +112,16 @@ export const InterventionDetailsDialog = ({
           </div>
         ) : (
           <div className="space-y-6 pt-4">
+            {intervention?.status === 'completed' && (
+              <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+                <User className="h-4 w-4" />
+                <span>
+                  <strong>Validée / clôturée par :</strong>{' '}
+                  {(intervention as any)?.completed_by_name || 'Non renseigné'}
+                  {intervention?.completed_at && ` le ${formatDateTimeInTimezone(intervention.completed_at, tz)}`}
+                </span>
+              </div>
+            )}
             
             {/* Informations générales */}
             <Card>
