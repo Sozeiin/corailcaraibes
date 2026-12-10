@@ -15,3 +15,10 @@
 - [x] Ajouter la sélection multiple dans les vues Direction et par base, y compris mobile.
 - [x] Ajouter les quantités réglables (1 par défaut) et les planches A4 de 8 étiquettes.
 - [x] Tester la répétition, la pagination et le PDF généré ; parcours connecté indisponible sur ce Supabase externe.
+
+# Catalogue indépendant des bases
+- [ ] Sécuriser permission individuelle de création et stocks locaux ; préserver les photos.
+- [ ] Afficher tout le catalogue et permettre la mise en stock locale.
+- [ ] Ajouter le choix de base au scanner Direction et reconnaître le catalogue.
+- [ ] Ajouter la permission à la création et modification des utilisateurs.
+- [ ] Tester les droits, l’isolation des bases et les flux ; vérifier le parcours connecté si disponible.
