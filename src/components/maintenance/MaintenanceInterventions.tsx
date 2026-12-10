@@ -56,6 +56,7 @@ export function MaintenanceInterventions() {
         status: intervention.status || 'scheduled',
         scheduledDate: intervention.scheduled_date || '',
         completedDate: intervention.completed_date || '',
+        completedByName: (intervention as any).completed_by_name || '',
         tasks: [], // Will be loaded separately
         baseId: intervention.base_id || '',
         createdAt: intervention.created_at || new Date().toISOString(),

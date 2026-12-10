@@ -128,6 +128,13 @@ export function InterventionCards({
                 </span>
               </div>
 
+              {intervention.status === 'completed' && (
+                <div className="flex items-center gap-2 text-sm text-green-700">
+                  <User className="h-4 w-4" />
+                  <span>Clôturée par {(intervention as any).completedByName || 'non renseigné'}</span>
+                </div>
+              )}
+
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Calendar className="h-4 w-4" />
                 <span>

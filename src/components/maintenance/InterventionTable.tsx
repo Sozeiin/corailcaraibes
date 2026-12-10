@@ -122,6 +122,11 @@ export function InterventionTable({
                 <Badge className={statusColors[intervention.status as keyof typeof statusColors]}>
                   {statusLabels[intervention.status as keyof typeof statusLabels]}
                 </Badge>
+                {intervention.status === 'completed' && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    Clôturée par {(intervention as any).completedByName || 'non renseigné'}
+                  </div>
+                )}
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-1 text-sm">
