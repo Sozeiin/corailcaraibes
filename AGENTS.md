@@ -13,3 +13,4 @@
 - The stock catalog (`stock_products`) is shared by all bases; `stock_items` holds only per-base quantity/location, and DB triggers re-copy catalog metadata so local writes can never erase photos or details.
 - Catalog creation is gated by `catalog_creation_permissions` via `can_create_catalog_article()`; only Direction writes grants, so the permission cannot be self-assigned.
 - Scanner stock changes go through `adjust_catalog_stock` (base-scoped, idempotent per movement id, stock and history in one transaction).
+- Check-in/check-out drafts are never auto-deleted and never overwritten by an empty form (`isEmpty` option of useFormPersistence); restore reads checklist items through a ref so a reload can't lose entries.

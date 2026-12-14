@@ -103,6 +103,29 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
   const uploadSignatureMutation = useSignatureUpload();
   const createInterventionMutation = useCreateIntervention();
   const { data: engines } = useBoatEngines(boat?.id);
+  // Toujours la dernière liste de points (le callback de restauration peut être appelé avec une closure ancienne)
+  const fetchedItemsRef = useRef<any[] | undefined>(undefined);
+  useEffect(() => { fetchedItemsRef.current = fetchedItems as any[] | undefined; }, [fetchedItems]);
+
+  // Empêcher la mise en veille de l'écran pendant le check-in / check-out (évite les rechargements de la tablette)
+  useEffect(() => {
+    let lock: any = null;
+    const request = async () => {
+      try {
+        if (document.visibilityState === 'visible' && 'wakeLock' in navigator) {
+          lock = await (navigator as any).wakeLock.request('screen');
+        }
+      } catch (e) {
+        console.warn('Wake lock indisponible', e);
+      }
+    };
+    request();
+    document.addEventListener('visibilitychange', request);
+    return () => {
+      document.removeEventListener('visibilitychange', request);
+      lock?.release?.().catch(() => {});
+    };
+  }, []);
 
   // Enregistrer le formulaire comme actif (pour désactiver le timer d'inactivité)
   useEffect(() => {
@@ -137,8 +160,9 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
     if (restoredData.checklistItems && restoredData.checklistItems.length > 0) {
       // Si les items de référence sont déjà dispo, fusionner immédiatement
       // Sinon, stocker pour fusion ultérieure dans l'effet d'init
-      if (fetchedItems && fetchedItems.length > 0) {
-        const merged = fetchedItems.map((freshItem: any) => {
+      const currentFetched = fetchedItemsRef.current;
+      if (currentFetched && currentFetched.length > 0) {
+        const merged = currentFetched.map((freshItem: any) => {
           const savedItem = restoredData.checklistItems.find((s: any) => s.id === freshItem.id);
           return {
             id: freshItem.id,
@@ -180,11 +204,22 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
       setEngineHours(restoredData.engineHours);
     }
     
+    const restoredChecked = Array.isArray(restoredData.checklistItems)
+      ? restoredData.checklistItems.filter((i: any) => i?.status && i.status !== 'not_checked').length
+      : 0;
     toast({
       title: "Brouillon restauré",
-      description: "Vos données ont été restaurées.",
+      description: `Vos données ont été restaurées : ${restoredChecked} point(s) déjà vérifié(s).`,
     });
   }, [toast]);
+
+  // Un formulaire sans aucune saisie ne doit jamais remplacer un brouillon
+  const isChecklistDraftEmpty = useCallback((data: any) => {
+    const items = Array.isArray(data?.checklistItems) ? data.checklistItems : [];
+    const anyItem = items.some((i: any) => (i.status && i.status !== 'not_checked') || i.notes || (i.photos && i.photos.length > 0));
+    const anyHours = data?.engineHours && Object.keys(data.engineHours).length > 0;
+    return !anyItem && !data?.generalNotes && !anyHours && (!data?.currentStep || data.currentStep === 'checklist');
+  }, []);
 
   // Persistance des données du formulaire dans Supabase
   const { clearSavedData: clearFormDraft, hasSavedDraft, lastSaveTime, saveNow } = useFormPersistence(
@@ -206,6 +241,7 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
       boatName: boat.name,
       checklistType: type,
       customerName: rentalData?.customerName || '',
+      isEmpty: isChecklistDraftEmpty,
     }
   );
 

@@ -18,6 +18,8 @@ export function useFormPersistence<T extends Record<string, any>>(
     boatName?: string;
     checklistType?: string;
     customerName?: string;
+    /** Retourne true si les données ne contiennent aucune saisie : elles ne seront jamais enregistrées (protège un brouillon existant) */
+    isEmpty?: (data: T) => boolean;
   }
 ) {
   const { user } = useAuth();
@@ -51,6 +53,8 @@ export function useFormPersistence<T extends Record<string, any>>(
     
     // Un brouillon de check-in / check-out sans bateau n'a aucun sens : ne jamais l'enregistrer
     if (formKey.startsWith('checklist_') && !options?.boatId) return;
+    // Ne jamais écraser un brouillon avec un formulaire vide (ex. rechargement de la tablette)
+    if (options?.isEmpty?.(data)) return;
 
     const now = Date.now();
     if (!force && now - lastSaveTimeRef.current < 2000) return;
@@ -90,7 +94,7 @@ export function useFormPersistence<T extends Record<string, any>>(
     } finally {
       isSavingRef.current = false;
     }
-  }, [formKey, filterData, options?.boatId, options?.boatName, options?.checklistType, options?.customerName, user?.id]);
+  }, [formKey, filterData, options?.boatId, options?.boatName, options?.checklistType, options?.customerName, options?.isEmpty, user?.id]);
 
   // Charger les données sauvegardées depuis Supabase
   const loadSavedData = useCallback(async (): Promise<T | null> => {
@@ -108,7 +112,8 @@ export function useFormPersistence<T extends Record<string, any>>(
       if (!data) return null;
 
       const age = Date.now() - new Date(data.updated_at).getTime();
-      if (age > 7 * 24 * 60 * 60 * 1000) {
+      // Les brouillons de check-in / check-out ne sont jamais supprimés automatiquement
+      if (!formKey.startsWith('checklist_') && age > 7 * 24 * 60 * 60 * 1000) {
         console.log('🗑️ [FormPersistence] Brouillon trop ancien, suppression');
         await supabase.from('checkin_drafts').delete().eq('form_key', formKey);
         return null;
