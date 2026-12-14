@@ -693,33 +693,35 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
       const problemItems = checklistItems.filter(item => item.status === 'needs_repair');
       if (problemItems.length > 0) {
         try {
-          console.log('🔧 [DEBUG] Problèmes détectés, création intervention automatique');
-          const problemsDescription = problemItems
-            .map(item => {
-              const firstWord = item.name.split(' ')[0];
-              const problemNote = item.notes || 'Problème non spécifié';
-              return `- ${firstWord}: ${problemNote}`;
-            })
-            .join('\n');
-
-          const interventionTitle = `Problèmes détectés lors du ${type === 'checkin' ? 'check-in' : 'check-out'} - ${boat.name}`;
-          const interventionDescription = `Problèmes identifiés lors du ${type === 'checkin' ? 'check-in' : 'check-out'} :\n\n${problemsDescription}\n\nChecklist ID: ${checklist.id}`;
-
-          await createInterventionMutation.mutateAsync({
-            title: interventionTitle,
-            description: interventionDescription,
-            boat_id: boat.id,
-            status: 'scheduled' as const,
-            scheduled_date: getLocalDateString(user?.timezone),
-            base_id: boat.base_id || user.baseId,
-            intervention_type: 'corrective'
-          });
-
-          console.log('✅ [DEBUG] Intervention créée automatiquement');
-          toast({
-            title: "Intervention créée automatiquement",
-            description: `${problemItems.length} problème(s) détecté(s). Une intervention de maintenance a été programmée.`,
-          });
+          const typeLabel = type === 'checkin' ? 'check-in' : 'check-out';
+          const checkDate = getLocalDateString(user?.timezone);
+          const results = await Promise.allSettled(problemItems.map(item => {
+            const category = (item as any).category ? ` (${(item as any).category})` : '';
+            return createInterventionMutation.mutateAsync({
+              title: `${item.name}${category} - ${boat.name}`,
+              description: `Problème relevé lors du ${typeLabel} du ${checkDate}\n\nPoint de contrôle : ${item.name}${category}\nConstat : ${item.notes || 'Problème non spécifié'}\n\nBateau : ${boat.name}\nChecklist ID: ${checklist.id}`,
+              boat_id: boat.id,
+              status: 'scheduled' as const,
+              scheduled_date: checkDate,
+              base_id: boat.base_id || user.baseId,
+              intervention_type: 'corrective'
+            });
+          }));
+          const created = results.filter(r => r.status === 'fulfilled').length;
+          const failed = results.length - created;
+          if (created > 0) {
+            toast({
+              title: "Interventions créées automatiquement",
+              description: `${problemItems.length} problème(s) détecté(s). ${created} ordre(s) de maintenance programmé(s) distinctement.`,
+            });
+          }
+          if (failed > 0) {
+            toast({
+              title: "Attention",
+              description: `${failed} intervention(s) n'ont pas pu être créées automatiquement. Veuillez les créer manuellement.`,
+              variant: "destructive"
+            });
+          }
         } catch (interventionError: any) {
           console.error('❌ [DEBUG] Erreur création intervention:', interventionError);
           toast({
