@@ -49,6 +49,9 @@ export function useFormPersistence<T extends Record<string, any>>(
       return;
     }
     
+    // Un brouillon de check-in / check-out sans bateau n'a aucun sens : ne jamais l'enregistrer
+    if (formKey.startsWith('checklist_') && !options?.boatId) return;
+
     const now = Date.now();
     if (!force && now - lastSaveTimeRef.current < 2000) return;
     

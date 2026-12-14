@@ -30,6 +30,10 @@ export function TechnicianCheckinInterface() {
       const { data, error } = await supabase
         .from('checkin_drafts')
         .select('*')
+        // Seuls les vrais brouillons de check-in / check-out (les autres formulaires partagent cette table)
+        .like('form_key', 'checklist\\_%')
+        .in('checklist_type', ['checkin', 'checkout'])
+        .not('boat_id', 'is', null)
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
