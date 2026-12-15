@@ -1,3 +1,4 @@
+import { getLocalDateString, parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
     description: '',
     intervention_type: '',
     priority: 'medium' as const,
-    scheduled_date: new Date().toISOString().split('T')[0],
+    scheduled_date: getLocalDateString(),
     scheduled_time: '09:00'
   });
 
@@ -116,7 +117,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
         description: '',
         intervention_type: '',
         priority: 'medium',
-        scheduled_date: new Date().toISOString().split('T')[0],
+        scheduled_date: getLocalDateString(),
         scheduled_time: '09:00'
       });
 
@@ -280,7 +281,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground" />
               <span>
-                {format(new Date(task.scheduled_date), 'dd MMMM yyyy', { locale: fr })}
+                {format(parseDateOnly(task.scheduled_date), 'dd MMMM yyyy', { locale: fr })}
               </span>
             </div>
             {task.scheduled_time && (

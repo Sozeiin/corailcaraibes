@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -127,7 +128,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
   });
 
   const getStatusBadge = (status: string, scheduledDate: string) => {
-    const date = new Date(scheduledDate);
+    const date = parseDateOnly(scheduledDate);
     const now = new Date();
     const isOverdue = date < now && ['pending', 'scheduled'].includes(status);
 
@@ -149,7 +150,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
   };
 
   const getMaintenanceIcon = (status: string, scheduledDate: string) => {
-    const date = new Date(scheduledDate);
+    const date = parseDateOnly(scheduledDate);
     const now = new Date();
     const isOverdue = date < now && ['pending', 'scheduled'].includes(status);
 
@@ -175,18 +176,18 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
     ...(scheduledMaintenance?.map(m => ({ ...m, type: 'maintenance', display_name: m.task_name })) || []),
     ...(scheduledInterventions?.map(i => ({ ...i, type: 'intervention', display_name: i.title })) || []),
   ].sort(
-    (a, b) => new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime()
+    (a, b) => parseDateOnly(a.scheduled_date).getTime() - parseDateOnly(b.scheduled_date).getTime()
   );
 
   const now = new Date();
   const upcomingMaintenance =
     combinedMaintenance.filter(
-      m => new Date(m.scheduled_date) >= now || m.status === 'pending'
+      m => parseDateOnly(m.scheduled_date) >= now || m.status === 'pending'
     ) || [];
 
   const overdueMaintenance =
     combinedMaintenance.filter(
-      m => new Date(m.scheduled_date) < now && ['pending', 'scheduled'].includes(m.status)
+      m => parseDateOnly(m.scheduled_date) < now && ['pending', 'scheduled'].includes(m.status)
     ) || [];
 
   return (
@@ -221,7 +222,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
                     <div>
                       <p className="font-medium">{maintenance.display_name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Prévue le {new Date(maintenance.scheduled_date).toLocaleDateString()}
+                        Prévue le {parseDateOnly(maintenance.scheduled_date).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
@@ -269,7 +270,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
                       <div>
                         <p className="font-medium">{maintenance.display_name}</p>
                         <p className="text-sm text-muted-foreground">
-                          {new Date(maintenance.scheduled_date).toLocaleDateString('fr-FR', {
+                          {parseDateOnly(maintenance.scheduled_date).toLocaleDateString('fr-FR', {
                             weekday: 'long',
                             year: 'numeric',
                             month: 'long',
@@ -314,8 +315,8 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
               locale={fr}
               className="rounded-md border"
               modifiers={{
-                maintenance: combinedMaintenance.map(m => new Date(m.scheduled_date)),
-                overdue: overdueMaintenance.map(m => new Date(m.scheduled_date))
+                maintenance: combinedMaintenance.map(m => parseDateOnly(m.scheduled_date)),
+                overdue: overdueMaintenance.map(m => parseDateOnly(m.scheduled_date))
               }}
               modifiersStyles={{
                 maintenance: { backgroundColor: '#3b82f6', color: 'white' },
@@ -331,7 +332,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
                 {combinedMaintenance
                   .filter(
                     m =>
-                      new Date(m.scheduled_date).toDateString() ===
+                      parseDateOnly(m.scheduled_date).toDateString() ===
                       selectedDate.toDateString()
                   )
                   .map(maintenance => (
@@ -365,7 +366,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
           <CardContent>
             <div className="space-y-3">
               {components.map((component) => {
-                const nextMaintenance = component.next_maintenance_date ? new Date(component.next_maintenance_date) : null;
+                const nextMaintenance = component.next_maintenance_date ? parseDateOnly(component.next_maintenance_date) : null;
                 const isOverdue = nextMaintenance && nextMaintenance < now;
                 const isUpcoming = nextMaintenance && nextMaintenance <= new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 

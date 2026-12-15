@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -187,7 +188,7 @@ export const BoatDashboard = ({ boatId, boatName }: BoatDashboardProps) => {
                   Dernière intervention
                 </p>
                 <p className="text-lg">
-                  {new Date(stats.lastInterventionDate).toLocaleDateString()}
+                  {parseDateOnly(stats.lastInterventionDate).toLocaleDateString()}
                 </p>
                 <Badge variant="outline">
                   {Math.floor((Date.now() - new Date(stats.lastInterventionDate).getTime()) / (1000 * 60 * 60 * 24))} jours

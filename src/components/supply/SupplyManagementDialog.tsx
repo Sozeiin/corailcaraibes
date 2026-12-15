@@ -1,3 +1,4 @@
+import { getLocalDateString } from '@/lib/dateUtils';
 import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -111,7 +112,7 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
       const purchaseHistoryData: any = {
         stock_item_id: stockItemId,
         supplier_id: supplierId,
-        purchase_date: new Date().toISOString().split('T')[0],
+        purchase_date: getLocalDateString(),
         unit_cost: purchasePrice,
         quantity: supplyRequest.quantity_needed,
         total_cost: purchasePrice * supplyRequest.quantity_needed,

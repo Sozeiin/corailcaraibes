@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -253,7 +254,7 @@ export function SupplyRequestDetailsDialog({ isOpen, onClose, request }: SupplyR
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Date de création</label>
                   <p className="font-medium">
-                    {format(new Date(request.created_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
+                    {format(parseDateOnly(request.created_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
                   </p>
                 </div>
               </div>
@@ -263,7 +264,7 @@ export function SupplyRequestDetailsDialog({ isOpen, onClose, request }: SupplyR
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Date de validation</label>
                     <p className="font-medium">
-                      {format(new Date(request.validated_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
+                      {format(parseDateOnly(request.validated_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
                     </p>
                   </div>
                 </div>
@@ -332,7 +333,7 @@ export function SupplyRequestDetailsDialog({ isOpen, onClose, request }: SupplyR
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Date d'expédition</label>
                     <p className="font-medium">
-                      {format(new Date(request.shipped_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
+                      {format(parseDateOnly(request.shipped_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
                     </p>
                   </div>
                 )}
@@ -366,7 +367,7 @@ export function SupplyRequestDetailsDialog({ isOpen, onClose, request }: SupplyR
               </CardHeader>
               <CardContent>
                 <p className="text-sm">
-                  Terminée le {format(new Date(request.completed_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
+                  Terminée le {format(parseDateOnly(request.completed_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
                 </p>
                 {request.stock_item_id && (
                   <p className="text-sm text-muted-foreground mt-2">

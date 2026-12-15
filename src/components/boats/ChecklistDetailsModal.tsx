@@ -20,7 +20,7 @@ import {
   FileText,
   Gauge
 } from 'lucide-react';
-import { formatDateSafe } from '@/lib/dateUtils';
+import { formatDateSafe, toDayKey } from '@/lib/dateUtils';
 
 interface ChecklistDetailsModalProps {
   checklistId: string;
@@ -58,8 +58,8 @@ export const ChecklistDetailsModal = ({
         .from('boat_rentals')
         .select('customer_name, customer_email, start_date, end_date')
         .eq('boat_id', checklistData.boat_id)
-        .gte('end_date', new Date(checklistData.checklist_date).toISOString().split('T')[0])
-        .lte('start_date', new Date(checklistData.checklist_date).toISOString().split('T')[0])
+        .gte('end_date', toDayKey(checklistData.checklist_date))
+        .lte('start_date', toDayKey(checklistData.checklist_date))
         .maybeSingle();
 
       // If this is a checkout, find the matching checkin for delta calculation

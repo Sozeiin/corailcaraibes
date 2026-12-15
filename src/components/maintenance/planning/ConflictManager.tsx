@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -264,7 +265,7 @@ export function ConflictManager({ baseId }: ConflictManagerProps) {
                     <div className="flex items-center gap-2 text-sm">
                       <Calendar className="w-3 h-3" />
                       <span>
-                        {format(new Date(conflict.created_at), 'dd MMM yyyy HH:mm', { locale: fr })}
+                        {format(parseDateOnly(conflict.created_at), 'dd MMM yyyy HH:mm', { locale: fr })}
                       </span>
                     </div>
 

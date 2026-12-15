@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -150,7 +151,7 @@ export function SupplyRequestCommentsSection({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">
-                      {format(new Date(comment.created_at), "dd/MM/yyyy HH:mm", {
+                      {format(parseDateOnly(comment.created_at), "dd/MM/yyyy HH:mm", {
                         locale: fr,
                       })}
                     </span>

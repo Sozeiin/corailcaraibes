@@ -1,3 +1,4 @@
+import { parseDateOnly, toDateOnlyString } from '@/lib/dateUtils';
 import React, { useState, useEffect } from 'react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -48,8 +49,8 @@ export const BoatSafetyControlDialog = ({
     if (control) {
       setFormData({
         category_id: control.category_id || '',
-        control_date: control.control_date ? new Date(control.control_date) : undefined,
-        next_control_date: control.next_control_date ? new Date(control.next_control_date) : undefined,
+        control_date: control.control_date ? parseDateOnly(control.control_date) : undefined,
+        next_control_date: control.next_control_date ? parseDateOnly(control.next_control_date) : undefined,
         status: control.status || 'pending',
         notes: control.notes || '',
       });
@@ -116,8 +117,8 @@ export const BoatSafetyControlDialog = ({
 
     const dataToSave = {
       ...formData,
-      control_date: formData.control_date?.toISOString().split('T')[0] || null,
-      next_control_date: formData.next_control_date?.toISOString().split('T')[0] || null,
+      control_date: toDateOnlyString(formData.control_date) || null,
+      next_control_date: toDateOnlyString(formData.next_control_date) || null,
     };
 
     saveMutation.mutate(dataToSave);

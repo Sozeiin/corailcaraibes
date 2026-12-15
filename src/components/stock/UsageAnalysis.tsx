@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -234,7 +235,7 @@ export function UsageAnalysis({ stockItemId }: UsageAnalysisProps) {
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Calendar className="h-3 w-3" />
                     <span>
-                      {new Date(usage.usedAt).toLocaleDateString('fr-FR')}
+                      {parseDateOnly(usage.usedAt).toLocaleDateString('fr-FR')}
                     </span>
                     {usage.totalCost && (
                       <>

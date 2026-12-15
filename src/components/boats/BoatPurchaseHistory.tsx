@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -229,7 +230,7 @@ export const BoatPurchaseHistory: React.FC<BoatPurchaseHistoryProps> = ({ boatId
                     <div>
                       <p className="font-medium">Date commande</p>
                       <p className="text-muted-foreground">
-                        {format(new Date(purchase.order_date), 'dd MMM yyyy', { locale: fr })}
+                        {format(parseDateOnly(purchase.order_date), 'dd MMM yyyy', { locale: fr })}
                       </p>
                     </div>
                   </div>
@@ -240,7 +241,7 @@ export const BoatPurchaseHistory: React.FC<BoatPurchaseHistoryProps> = ({ boatId
                       <div>
                         <p className="font-medium">Date livraison</p>
                         <p className="text-muted-foreground">
-                          {format(new Date(purchase.delivery_date), 'dd MMM yyyy', { locale: fr })}
+                          {format(parseDateOnly(purchase.delivery_date), 'dd MMM yyyy', { locale: fr })}
                         </p>
                       </div>
                     </div>

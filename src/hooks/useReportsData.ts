@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -236,7 +237,7 @@ function processMaintenanceData(interventions: any[], technicians: any[]): Maint
   // Monthly trend calculation
   const monthlyData = new Map();
   interventions.forEach(intervention => {
-    const month = new Date(intervention.created_at).toLocaleDateString('fr-FR', { 
+    const month = parseDateOnly(intervention.created_at).toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'short' 
     });
@@ -360,7 +361,7 @@ function processChecklistData(activities: any[], boats: any[]): ChecklistReportD
   // Monthly trend
   const monthlyData = new Map();
   rentalActivities.forEach(activity => {
-    const month = new Date(activity.scheduled_start).toLocaleDateString('fr-FR', { 
+    const month = parseDateOnly(activity.scheduled_start).toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'short' 
     });
@@ -446,7 +447,7 @@ function processIncidentData(interventions: any[], boats: any[]): IncidentReport
       id: intervention.id,
       title: intervention.title || 'Intervention urgente',
       boat: intervention.boats?.name || boats?.find(b => b.id === intervention.boat_id)?.name || 'Bateau inconnu',
-      date: new Date(intervention.created_at).toLocaleDateString('fr-FR'),
+      date: parseDateOnly(intervention.created_at).toLocaleDateString('fr-FR'),
       status: intervention.status,
       priority: intervention.priority
     }));
@@ -507,7 +508,7 @@ function processOperationalData(stock: any[], orders: any[], boats: any[]): Oper
   // Monthly order trend
   const monthlyOrderData = new Map();
   orders.forEach(order => {
-    const month = new Date(order.created_at).toLocaleDateString('fr-FR', { 
+    const month = parseDateOnly(order.created_at).toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'short' 
     });

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Wifi, WifiOff, CloudOff, Download, AlertTriangle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
@@ -26,7 +27,7 @@ export const OfflineStatusIcon = () => {
     if (!syncStatus.isOnline) return 'Mode hors ligne. Les modifications seront synchronisées à la reconnexion.';
     if (syncStatus.isSyncing) return 'Synchronisation en cours...';
     if (syncStatus.pendingChanges > 0) return `${syncStatus.pendingChanges} modification(s) en attente. Appuyez pour synchroniser.`;
-    return `Synchronisé${syncStatus.lastSync ? `\nDernière sync: ${new Date(syncStatus.lastSync).toLocaleString()}` : ''}`;
+    return `Synchronisé${syncStatus.lastSync ? `\nDernière sync: ${parseDateOnly(syncStatus.lastSync).toLocaleString()}` : ''}`;
   };
 
   const handleClick = async () => {

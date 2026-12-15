@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Edit, Eye, Clock, User, Calendar, Wrench, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -139,7 +140,7 @@ export function InterventionCards({
                 <Calendar className="h-4 w-4" />
                 <span>
                   {intervention.scheduledDate 
-                    ? new Date(intervention.scheduledDate).toLocaleDateString('fr-FR')
+                    ? parseDateOnly(intervention.scheduledDate).toLocaleDateString('fr-FR')
                     : 'Date non définie'
                   }
                 </span>
@@ -148,7 +149,7 @@ export function InterventionCards({
               {showHistory && intervention.completedDate && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" />
-                  <span>Terminée le {new Date(intervention.completedDate).toLocaleDateString('fr-FR')}</span>
+                  <span>Terminée le {parseDateOnly(intervention.completedDate).toLocaleDateString('fr-FR')}</span>
                 </div>
               )}
 

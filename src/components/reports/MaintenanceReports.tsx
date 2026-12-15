@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -94,7 +95,7 @@ export function MaintenanceReports({ data, dateRange, isDirection, isChefBase }:
 
   // Group by month for trend
   const monthlyTrend = interventions.reduce((acc: any[], intervention) => {
-    const month = format(new Date(intervention.created_at), 'MMM yyyy', { locale: fr });
+    const month = format(parseDateOnly(intervention.created_at), 'MMM yyyy', { locale: fr });
     const existing = acc.find(item => item.month === month);
     if (existing) {
       existing.count += 1;

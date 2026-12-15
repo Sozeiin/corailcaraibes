@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { User, Calendar } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +31,7 @@ export function ThreadHeader({ thread, channels = [] }: ThreadHeaderProps) {
             <span>•</span>
             <div className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
-              {format(new Date(thread.created_at), 'PPP', { locale: fr })}
+              {format(parseDateOnly(thread.created_at), 'PPP', { locale: fr })}
             </div>
           </div>
         </div>

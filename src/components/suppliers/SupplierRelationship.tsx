@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -343,7 +344,7 @@ export function SupplierRelationship({ baseId }: SupplierRelationshipProps) {
                         <div>
                           <p className="text-sm font-medium">{supplier.lastInteraction.subject}</p>
                           <p className="text-xs text-muted-foreground">
-                            {new Date(supplier.lastInteraction.interaction_date).toLocaleDateString('fr-FR')}
+                            {parseDateOnly(supplier.lastInteraction.interaction_date).toLocaleDateString('fr-FR')}
                           </p>
                         </div>
                       </div>

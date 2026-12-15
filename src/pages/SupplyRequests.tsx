@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
@@ -356,7 +357,7 @@ export default function SupplyRequests() {
             </div>
 
             <div className="text-xs text-muted-foreground">
-              {new Date(request.created_at).toLocaleDateString('fr-FR')}
+              {parseDateOnly(request.created_at).toLocaleDateString('fr-FR')}
             </div>
 
             <div className="flex gap-2">
@@ -409,7 +410,7 @@ export default function SupplyRequests() {
         <TableBody>
           {requests.map((request) => (
             <TableRow key={request.id}>
-              <TableCell>{new Date(request.created_at).toLocaleDateString('fr-FR')}</TableCell>
+              <TableCell>{parseDateOnly(request.created_at).toLocaleDateString('fr-FR')}</TableCell>
               <TableCell className="font-medium">{request.item_name}</TableCell>
               <TableCell>{request.requester?.name || 'N/A'}</TableCell>
               <TableCell className="text-right">

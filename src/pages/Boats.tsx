@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
 import { useQuery } from '@tanstack/react-query';
@@ -91,7 +92,7 @@ const BoatCard = ({
           Base: {boat.base?.name || 'Non assignée'}
         </p>
         {boat.next_maintenance && <p className="text-sm text-gray-600">
-            Prochaine maintenance: {new Date(boat.next_maintenance).toLocaleDateString()}
+            Prochaine maintenance: {parseDateOnly(boat.next_maintenance).toLocaleDateString()}
           </p>}
       </div>
 

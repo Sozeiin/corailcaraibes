@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { X, Calendar, Wrench, Info, Settings, Package, DollarSign } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -163,7 +164,7 @@ export function ComponentDetailsModal({
                       <div>
                         <span className="text-sm font-medium text-muted-foreground">Date d'installation:</span>
                         <p className="font-medium">
-                          {format(new Date(component.installationDate), 'dd MMMM yyyy', { locale: fr })}
+                          {format(parseDateOnly(component.installationDate), 'dd MMMM yyyy', { locale: fr })}
                         </p>
                       </div>
                     )}
@@ -171,7 +172,7 @@ export function ComponentDetailsModal({
                       <div>
                         <span className="text-sm font-medium text-muted-foreground">Dernière maintenance:</span>
                         <p className="font-medium">
-                          {format(new Date(component.lastMaintenanceDate), 'dd MMMM yyyy', { locale: fr })}
+                          {format(parseDateOnly(component.lastMaintenanceDate), 'dd MMMM yyyy', { locale: fr })}
                         </p>
                       </div>
                     )}
@@ -179,7 +180,7 @@ export function ComponentDetailsModal({
                       <div>
                         <span className="text-sm font-medium text-muted-foreground">Prochaine maintenance:</span>
                         <p className="font-medium">
-                          {format(new Date(component.nextMaintenanceDate), 'dd MMMM yyyy', { locale: fr })}
+                          {format(parseDateOnly(component.nextMaintenanceDate), 'dd MMMM yyyy', { locale: fr })}
                         </p>
                       </div>
                     )}

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
@@ -95,7 +96,7 @@ export function SupplierDetailsDialog({
                   </h4>
                   <div className="space-y-2 text-sm text-muted-foreground">
                     <div>
-                      Créé le {new Date(supplier.createdAt).toLocaleDateString('fr-FR')}
+                      Créé le {parseDateOnly(supplier.createdAt).toLocaleDateString('fr-FR')}
                     </div>
                     <div className="flex items-center">
                       <Building2 className="h-3 w-3 mr-2" />

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -268,7 +269,7 @@ export default function Customers() {
                           {customer.last_rental_date ? (
                             <div className="flex items-center gap-1 text-sm">
                               <Calendar className="h-3 w-3" />
-                              {format(new Date(customer.last_rental_date), 'dd MMM yyyy', { locale: fr })}
+                              {format(parseDateOnly(customer.last_rental_date), 'dd MMM yyyy', { locale: fr })}
                             </div>
                           ) : (
                             <span className="text-muted-foreground text-sm">Jamais</span>

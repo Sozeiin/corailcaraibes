@@ -1,3 +1,4 @@
+import { getLocalDateString, parseDateOnly } from '@/lib/dateUtils';
 import React, { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,7 +55,7 @@ export function WeatherDashboard({ isEnabled }: WeatherDashboardProps) {
       const { data, error } = await supabase
         .from('weather_forecasts')
         .select('*')
-        .gte('forecast_date', new Date().toISOString().split('T')[0])
+        .gte('forecast_date', getLocalDateString())
         .order('forecast_date', { ascending: true })
         .limit(7);
 
@@ -141,7 +142,7 @@ export function WeatherDashboard({ isEnabled }: WeatherDashboardProps) {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('fr-FR', {
+    return parseDateOnly(dateString).toLocaleDateString('fr-FR', {
       weekday: 'short',
       month: 'short',
       day: 'numeric'
@@ -169,7 +170,7 @@ export function WeatherDashboard({ isEnabled }: WeatherDashboardProps) {
           </p>
           {lastSync && (
             <p className="text-xs text-muted-foreground mt-1">
-              Dernière mise à jour: {new Date(lastSync).toLocaleString('fr-FR')}
+              Dernière mise à jour: {parseDateOnly(lastSync).toLocaleString('fr-FR')}
             </p>
           )}
         </div>
@@ -272,7 +273,7 @@ export function WeatherDashboard({ isEnabled }: WeatherDashboardProps) {
                         {notification.message}
                       </AlertDescription>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {new Date(notification.created_at).toLocaleString('fr-FR')}
+                        {parseDateOnly(notification.created_at).toLocaleString('fr-FR')}
                       </p>
                     </div>
                     <Badge variant={getSeverityColor(notification.severity)}>

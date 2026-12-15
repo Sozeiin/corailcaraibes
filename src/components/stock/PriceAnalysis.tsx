@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -230,7 +231,7 @@ export function PriceAnalysis({ stockItemId }: PriceAnalysisProps) {
                 <div key={index} className="flex justify-between items-center py-2 border-b last:border-b-0">
                   <div>
                     <div className="text-sm font-medium">
-                      {new Date(entry.date).toLocaleDateString('fr-FR')}
+                      {parseDateOnly(entry.date).toLocaleDateString('fr-FR')}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Qté: {entry.quantity}

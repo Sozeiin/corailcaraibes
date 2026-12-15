@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -134,7 +135,7 @@ export function ConflictResolutionDialog({
                   Enregistrement: {currentConflict.record_id}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Détecté le: {new Date(currentConflict.created_at).toLocaleString()}
+                  Détecté le: {parseDateOnly(currentConflict.created_at).toLocaleString()}
                 </p>
               </CardHeader>
             </Card>

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -37,7 +38,7 @@ export function PurchaseHistory({ stockItemId }: PurchaseHistoryProps) {
 
       return data.map(item => ({
         id: item.id,
-        orderNumber: item.order?.order_number || `Achat direct ${new Date(item.purchase_date).toLocaleDateString()}`,
+        orderNumber: item.order?.order_number || `Achat direct ${parseDateOnly(item.purchase_date).toLocaleDateString()}`,
         supplierName: item.supplier?.name || 'Fournisseur inconnu',
         orderDate: item.purchase_date,
         deliveryDate: item.installation_date,
@@ -120,7 +121,7 @@ export function PurchaseHistory({ stockItemId }: PurchaseHistoryProps) {
                   <div>
                     <p className="text-xs text-muted-foreground">Commandé</p>
                     <p className="text-sm font-medium">
-                      {new Date(purchase.orderDate).toLocaleDateString('fr-FR')}
+                      {parseDateOnly(purchase.orderDate).toLocaleDateString('fr-FR')}
                     </p>
                   </div>
                 </div>
@@ -131,7 +132,7 @@ export function PurchaseHistory({ stockItemId }: PurchaseHistoryProps) {
                     <div>
                       <p className="text-xs text-muted-foreground">Livré</p>
                       <p className="text-sm font-medium">
-                        {new Date(purchase.deliveryDate).toLocaleDateString('fr-FR')}
+                        {parseDateOnly(purchase.deliveryDate).toLocaleDateString('fr-FR')}
                       </p>
                     </div>
                   </div>

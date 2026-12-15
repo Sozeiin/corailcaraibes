@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   DndContext, 
@@ -1340,7 +1341,7 @@ export function GanttMaintenanceSchedule() {
                     <div className="flex-1">
                       <div className="font-medium text-gray-800">{intervention.title}</div>
                       <div className="text-sm text-gray-600">
-                        {intervention.boats?.name} - {format(new Date(intervention.scheduled_date), 'EEEE d MMMM', {
+                        {intervention.boats?.name} - {format(parseDateOnly(intervention.scheduled_date), 'EEEE d MMMM', {
                   locale: fr
                 })}
                       </div>

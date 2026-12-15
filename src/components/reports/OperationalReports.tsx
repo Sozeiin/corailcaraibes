@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
@@ -117,7 +118,7 @@ export function OperationalReports({ data, dateRange, isDirection, isChefBase }:
 
   // Monthly order trend
   const monthlyOrderTrend = orders.reduce((acc: any[], order) => {
-    const month = new Date(order.created_at).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short' });
+    const month = parseDateOnly(order.created_at).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short' });
     const existing = acc.find(item => item.month === month);
     const orderValue = order.order_items?.reduce((sum: number, item: any) => sum + (item.total_price || 0), 0) || 0;
     

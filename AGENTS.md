@@ -14,3 +14,4 @@
 - Catalog creation is gated by `catalog_creation_permissions` via `can_create_catalog_article()`; only Direction writes grants, so the permission cannot be self-assigned.
 - Scanner stock changes go through `adjust_catalog_stock` (base-scoped, idempotent per movement id, stock and history in one transaction).
 - Check-in/check-out drafts are never auto-deleted and never overwritten by an empty form (`isEmpty` option of useFormPersistence); restore reads checklist items through a ref so a reload can't lose entries.
+- Date-only values (`YYYY-MM-DD`) are written with `toDateOnlyString`/`getLocalDateString` and read with `parseDateOnly`/`formatDateSafe` from `src/lib/dateUtils.ts`; never `toISOString().split` or `new Date("YYYY-MM-DD")`, which shift the day across time zones.

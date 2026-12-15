@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Anchor, Calendar, ClipboardCheck, Eye, User } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { formatDateSafe, getLocalDateString } from '@/lib/dateUtils';
+import { toDateOnlyString, formatDateSafe, getLocalDateString, parseDateOnly } from '@/lib/dateUtils';
 
 interface Props { customerId: string }
 
@@ -20,7 +20,7 @@ const day = (d?: string | null) => (d ? d.slice(0, 10) : undefined);
 const shift = (d: string, days: number) => {
   const x = new Date(d + 'T12:00:00');
   x.setDate(x.getDate() + days);
-  return x.toISOString().slice(0, 10);
+  return toDateOnlyString(x)!;
 };
 const inWindow = (d: string | undefined, s: Stay) =>
   !!d && !!s.start && d >= shift(s.start, -3) && d <= shift(s.end || s.start, 7);
@@ -147,7 +147,7 @@ export function CustomerChecksHistory({ customerId }: Props) {
                 {c.boat?.model && <span className="text-muted-foreground font-normal">· {c.boat.model}</span>}</div>
               <div className="flex items-center gap-2 text-muted-foreground"><Calendar className="h-4 w-4" />
                 Séjour : {c.start ? formatDateSafe(c.start) : '—'} → {c.end ? formatDateSafe(c.end) : '—'}</div>
-              <div>Date du check : <span className="font-medium">{c.when ? new Date(c.when).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'pas encore réalisé'}</span></div>
+              <div>Date du check : <span className="font-medium">{c.when ? parseDateOnly(c.when).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'pas encore réalisé'}</span></div>
               {c.technician && <div className="flex items-center gap-2 text-muted-foreground"><User className="h-4 w-4" />{c.technician}</div>}
             </div>
             <div className="flex sm:flex-col items-start sm:items-end gap-2">

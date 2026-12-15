@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -65,7 +66,7 @@ export function ComponentDetailsView({ component, onClose }: ComponentDetailsVie
 
 function ComponentDetailsTab({ component }: { component: BoatComponent }) {
   const [nextMaintenanceDate, setNextMaintenanceDate] = useState<Date | undefined>(
-    component.nextMaintenanceDate ? new Date(component.nextMaintenanceDate) : undefined
+    component.nextMaintenanceDate ? parseDateOnly(component.nextMaintenanceDate) : undefined
   );
 
   return (
@@ -119,7 +120,7 @@ function ComponentDetailsTab({ component }: { component: BoatComponent }) {
               <label className="text-sm font-medium text-muted-foreground">Date d'installation</label>
               <p className="font-medium">
                 {component.installationDate 
-                  ? format(new Date(component.installationDate), 'dd/MM/yyyy', { locale: fr })
+                  ? format(parseDateOnly(component.installationDate), 'dd/MM/yyyy', { locale: fr })
                   : 'Non spécifiée'
                 }
               </p>
@@ -129,7 +130,7 @@ function ComponentDetailsTab({ component }: { component: BoatComponent }) {
               <label className="text-sm font-medium text-muted-foreground">Dernière maintenance</label>
               <p className="font-medium">
                 {component.lastMaintenanceDate 
-                  ? format(new Date(component.lastMaintenanceDate), 'dd/MM/yyyy', { locale: fr })
+                  ? format(parseDateOnly(component.lastMaintenanceDate), 'dd/MM/yyyy', { locale: fr })
                   : 'Aucune'
                 }
               </p>
@@ -238,7 +239,7 @@ function MaintenanceHistoryTab({ component }: { component: BoatComponent }) {
                 <div>
                   <h4 className="font-medium">{intervention.title}</h4>
                   <p className="text-sm text-muted-foreground">
-                    {format(new Date(intervention.created_at), 'dd/MM/yyyy', { locale: fr })}
+                    {format(parseDateOnly(intervention.created_at), 'dd/MM/yyyy', { locale: fr })}
                   </p>
                 </div>
                 <Badge variant="secondary">{intervention.status}</Badge>
@@ -325,7 +326,7 @@ function PurchaseHistoryTab({ componentId }: { componentId: string }) {
                     {purchase.stock_item?.name || 'Article non spécifié'}
                   </h4>
                   <p className="text-sm text-muted-foreground">
-                    {purchase.supplier?.name} - {format(new Date(purchase.purchase_date), 'dd/MM/yyyy', { locale: fr })}
+                    {purchase.supplier?.name} - {format(parseDateOnly(purchase.purchase_date), 'dd/MM/yyyy', { locale: fr })}
                   </p>
                 </div>
                 <div className="text-right">

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { Card, CardContent } from '@/components/ui/card';
@@ -147,7 +148,7 @@ export function DraggableIntervention({ intervention }: DraggableInterventionPro
           <div className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
             <span>
-              {format(new Date(intervention.scheduled_date), 'HH:mm', { locale: fr })}
+              {format(parseDateOnly(intervention.scheduled_date), 'HH:mm', { locale: fr })}
             </span>
           </div>
         </div>

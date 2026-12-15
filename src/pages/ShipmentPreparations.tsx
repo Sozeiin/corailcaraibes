@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
 import { useAuth } from '@/contexts/AuthContext';
@@ -215,7 +216,7 @@ export default function ShipmentPreparations() {
                     <span>{preparation.total_items} article{preparation.total_items > 1 ? 's' : ''}</span>
                   </div>
                   <div className="mt-1">
-                    {new Date(preparation.created_at).toLocaleDateString('fr-FR')}
+                    {parseDateOnly(preparation.created_at).toLocaleDateString('fr-FR')}
                   </div>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { toDateOnlyString } from '@/lib/dateUtils';
 import React, { useState, useEffect, useMemo } from 'react';
 import { DndContext, DragEndEvent, DragStartEvent, DragOverlay } from '@dnd-kit/core';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -187,8 +188,8 @@ export function GanttPlanningView() {
             boats(id, name),
             profiles!interventions_technician_id_fkey(id, name)
           `)
-          .gte('scheduled_date', start.toISOString().split('T')[0])
-          .lte('scheduled_date', end.toISOString().split('T')[0])
+          .gte('scheduled_date', toDateOnlyString(start))
+          .lte('scheduled_date', toDateOnlyString(end))
           .order('scheduled_date'),
 
         supabase

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -97,9 +98,9 @@ export function CustomerHistory({ customerId }: CustomerHistoryProps) {
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Calendar className="h-4 w-4" />
                 <span>
-                  {format(new Date(rental.start_date), 'dd MMM yyyy', { locale: fr })}
+                  {format(parseDateOnly(rental.start_date), 'dd MMM yyyy', { locale: fr })}
                   {' → '}
-                  {format(new Date(rental.end_date), 'dd MMM yyyy', { locale: fr })}
+                  {format(parseDateOnly(rental.end_date), 'dd MMM yyyy', { locale: fr })}
                 </span>
               </div>
 

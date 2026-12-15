@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Wifi, WifiOff, RefreshCw, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export function OfflineIndicator({
                 Status: {getStatusText()}
               </p>
               {syncStatus.lastSync && <p className="text-sm text-muted-foreground">
-                  Dernière sync: {new Date(syncStatus.lastSync).toLocaleString()}
+                  Dernière sync: {parseDateOnly(syncStatus.lastSync).toLocaleString()}
                 </p>}
               {syncStatus.pendingChanges > 0 && <p className="text-sm text-muted-foreground">
                   {syncStatus.pendingChanges} changement(s) en attente

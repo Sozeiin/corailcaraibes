@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -198,7 +199,7 @@ export function StockPerformanceMetrics({
                   <div className="flex-1">
                     <p className="font-medium">{activity.description}</p>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(activity.timestamp).toLocaleDateString('fr-FR', {
+                      {parseDateOnly(activity.timestamp).toLocaleDateString('fr-FR', {
                         day: 'numeric',
                         month: 'short',
                         hour: '2-digit',

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -566,7 +567,7 @@ export function MarevoIntegrationSettings() {
             </div>
             {config && (
               <Badge variant="secondary">
-                Configuration enregistrée · {new Date(config.updated_at).toLocaleString('fr-FR')}
+                Configuration enregistrée · {parseDateOnly(config.updated_at).toLocaleString('fr-FR')}
               </Badge>
             )}
           </div>
@@ -740,7 +741,7 @@ export function MarevoIntegrationSettings() {
           {testResult && <p className="text-sm text-muted-foreground">{testResult}</p>}
           {config?.last_sync_at && (
             <p className="text-xs text-muted-foreground">
-              Dernière synchronisation : {new Date(config.last_sync_at).toLocaleString('fr-FR')}
+              Dernière synchronisation : {parseDateOnly(config.last_sync_at).toLocaleString('fr-FR')}
             </p>
           )}
         </CardContent>
@@ -784,7 +785,7 @@ export function MarevoIntegrationSettings() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {new Date(log.created_at).toLocaleString('fr-FR')}
+                      {parseDateOnly(log.created_at).toLocaleString('fr-FR')}
                       {log.entity_id ? ` · ${log.entity_id}` : ''}
                     </p>
                     {log.error_message && (

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -110,7 +111,7 @@ export function SupplierStockMovements({ supplierId, supplierName }: SupplierSto
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm">
-                          {format(new Date(movement.ts), 'dd MMM yyyy HH:mm', { locale: fr })}
+                          {format(parseDateOnly(movement.ts), 'dd MMM yyyy HH:mm', { locale: fr })}
                         </span>
                       </div>
                     </TableCell>

@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -251,7 +252,7 @@ export function BoatHistoryDialog({ isOpen, onClose, boat }: BoatHistoryDialogPr
                   {boat.nextMaintenance && (
                     <div className="col-span-2">
                       <span className="font-medium">Prochaine maintenance:</span> {' '}
-                      {format(new Date(boat.nextMaintenance), 'dd MMMM yyyy', { locale: fr })}
+                      {format(parseDateOnly(boat.nextMaintenance), 'dd MMMM yyyy', { locale: fr })}
                     </div>
                   )}
                 </div>
@@ -285,14 +286,14 @@ export function BoatHistoryDialog({ isOpen, onClose, boat }: BoatHistoryDialogPr
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-gray-400" />
                           <span>
-                            Programmée: {format(new Date(intervention.scheduledDate), 'dd/MM/yyyy', { locale: fr })}
+                            Programmée: {format(parseDateOnly(intervention.scheduledDate), 'dd/MM/yyyy', { locale: fr })}
                           </span>
                         </div>
                         {intervention.completedDate && (
                           <div className="flex items-center gap-2">
                             <Clock className="h-4 w-4 text-gray-400" />
                             <span>
-                              Terminée: {format(new Date(intervention.completedDate), 'dd/MM/yyyy', { locale: fr })}
+                              Terminée: {format(parseDateOnly(intervention.completedDate), 'dd/MM/yyyy', { locale: fr })}
                             </span>
                           </div>
                         )}
@@ -338,11 +339,11 @@ export function BoatHistoryDialog({ isOpen, onClose, boat }: BoatHistoryDialogPr
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
                           <span className="font-medium">Début:</span> {' '}
-                          {format(new Date(rental.startDate), 'dd/MM/yyyy', { locale: fr })}
+                          {format(parseDateOnly(rental.startDate), 'dd/MM/yyyy', { locale: fr })}
                         </div>
                         <div>
                           <span className="font-medium">Fin:</span> {' '}
-                          {format(new Date(rental.endDate), 'dd/MM/yyyy', { locale: fr })}
+                          {format(parseDateOnly(rental.endDate), 'dd/MM/yyyy', { locale: fr })}
                         </div>
                         <div>
                           <span className="font-medium">Montant:</span> {rental.totalAmount.toFixed(2)} €
@@ -408,7 +409,7 @@ export function BoatHistoryDialog({ isOpen, onClose, boat }: BoatHistoryDialogPr
                         </div>
                         <div>
                           <span className="font-medium">Utilisée le:</span> {' '}
-                          {format(new Date(part.usedAt), 'dd/MM/yyyy', { locale: fr })}
+                          {format(parseDateOnly(part.usedAt), 'dd/MM/yyyy', { locale: fr })}
                         </div>
                       </div>
                       {part.notes && (

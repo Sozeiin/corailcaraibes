@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -181,13 +182,13 @@ export const BoatSafetyControlHistory = ({ boatId }: BoatSafetyControlHistoryPro
                     </TableCell>
                     <TableCell>
                       {control.control_date ? 
-                        format(new Date(control.control_date), 'dd/MM/yyyy', { locale: fr }) 
+                        format(parseDateOnly(control.control_date), 'dd/MM/yyyy', { locale: fr }) 
                         : '-'
                       }
                     </TableCell>
                     <TableCell>
                       {control.next_control_date ? 
-                        format(new Date(control.next_control_date), 'dd/MM/yyyy', { locale: fr })
+                        format(parseDateOnly(control.next_control_date), 'dd/MM/yyyy', { locale: fr })
                         : '-'
                       }
                     </TableCell>

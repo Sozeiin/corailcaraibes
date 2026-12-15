@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
@@ -91,7 +92,7 @@ const BoatDetails = () => {
             )}
             {boatWithBase.next_maintenance && <div>
                 <p className="text-sm font-medium text-muted-foreground">Prochaine maintenance</p>
-                <p className="text-lg">{new Date(boatWithBase.next_maintenance).toLocaleDateString()}</p>
+                <p className="text-lg">{parseDateOnly(boatWithBase.next_maintenance).toLocaleDateString()}</p>
               </div>}
             <div>
               <p className="text-sm font-medium text-muted-foreground">Base</p>

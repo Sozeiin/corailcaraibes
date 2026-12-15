@@ -1,3 +1,4 @@
+import { parseDateOnly, toDateOnlyString } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { BookOpen, Settings, Eye, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -77,7 +78,7 @@ export function ManualMaintenanceTable({ manuals, isLoading, canManage, onManual
         boat_id: manual.boatId,
         manual_task_id: task.id,
         task_name: task.name,
-        scheduled_date: new Date(Date.now() + (task.interval * 30 * 24 * 60 * 60 * 1000)).toISOString().split('T')[0]
+        scheduled_date: toDateOnlyString(new Date(Date.now() + (task.interval * 30 * 24 * 60 * 60 * 1000)))
       }));
 
       const { error } = await supabase
@@ -176,7 +177,7 @@ export function ManualMaintenanceTable({ manuals, isLoading, canManage, onManual
                       </Badge>
                       {task.lastExecution && (
                         <div className="text-xs text-gray-500">
-                          Dernière fois: {new Date(task.lastExecution).toLocaleDateString('fr-FR')}
+                          Dernière fois: {parseDateOnly(task.lastExecution).toLocaleDateString('fr-FR')}
                         </div>
                       )}
                       {!task.lastExecution && (

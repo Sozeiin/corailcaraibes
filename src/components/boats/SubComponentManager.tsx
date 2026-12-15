@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -383,7 +384,7 @@ export function SubComponentManager({ parentComponentId, parentComponentName }: 
                       )}
                       {subComponent.installation_date && (
                         <div>
-                          <span className="font-medium">Installation:</span> {new Date(subComponent.installation_date).toLocaleDateString()}
+                          <span className="font-medium">Installation:</span> {parseDateOnly(subComponent.installation_date).toLocaleDateString()}
                         </div>
                       )}
                     </div>

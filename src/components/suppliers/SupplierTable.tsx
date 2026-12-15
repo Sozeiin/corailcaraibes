@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 
 import React from 'react';
 import { Edit, Trash2, Mail, Phone, MapPin, Building2 } from 'lucide-react';
@@ -92,7 +93,7 @@ export function SupplierTable({ suppliers, onEdit, onDelete, onViewDetails, canM
                   <div>
                     <div className="font-semibold text-gray-900">{supplier.name}</div>
                     <div className="text-sm text-gray-500">
-                      Créé le {new Date(supplier.createdAt).toLocaleDateString('fr-FR')}
+                      Créé le {parseDateOnly(supplier.createdAt).toLocaleDateString('fr-FR')}
                     </div>
                   </div>
                 </TableCell>

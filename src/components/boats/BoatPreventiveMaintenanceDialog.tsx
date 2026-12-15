@@ -1,3 +1,4 @@
+import { getLocalDateString, parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -195,7 +196,7 @@ export function BoatPreventiveMaintenanceDialog({ isOpen, onClose, boat }: BoatP
                           <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-gray-400" />
                             <span>
-                              Programmée: {format(new Date(intervention.scheduled_date), 'dd/MM/yyyy', { locale: fr })}
+                              Programmée: {format(parseDateOnly(intervention.scheduled_date), 'dd/MM/yyyy', { locale: fr })}
                             </span>
                           </div>
                           <div>
@@ -247,13 +248,13 @@ export function BoatPreventiveMaintenanceDialog({ isOpen, onClose, boat }: BoatP
                           <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4 text-gray-400" />
                             <span>
-                              Programmée: {format(new Date(task.scheduled_date), 'dd/MM/yyyy', { locale: fr })}
+                              Programmée: {format(parseDateOnly(task.scheduled_date), 'dd/MM/yyyy', { locale: fr })}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Clock className="h-4 w-4 text-gray-400" />
                             <span>
-                              Créée: {format(new Date(task.created_at), 'dd/MM/yyyy', { locale: fr })}
+                              Créée: {format(parseDateOnly(task.created_at), 'dd/MM/yyyy', { locale: fr })}
                             </span>
                           </div>
                           {task.intervention_id && (
@@ -283,7 +284,7 @@ export function BoatPreventiveMaintenanceDialog({ isOpen, onClose, boat }: BoatP
           title: '',
           description: '',
           status: 'scheduled',
-          scheduledDate: new Date().toISOString().split('T')[0],
+          scheduledDate: getLocalDateString(),
           completedDate: '',
           tasks: [],
           baseId: user?.baseId || '',

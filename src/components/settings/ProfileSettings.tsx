@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -216,7 +217,7 @@ export function ProfileSettings() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Membre depuis:</span>
-                    <span>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString('fr-FR') : 'N/A'}</span>
+                    <span>{user?.createdAt ? parseDateOnly(user.createdAt).toLocaleDateString('fr-FR') : 'N/A'}</span>
                   </div>
                 </div>
               </div>

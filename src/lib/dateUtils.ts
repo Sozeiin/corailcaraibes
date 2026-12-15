@@ -217,3 +217,38 @@ export function formatWithTz(
 export function rawFormat(date: Date, fmt: string): string {
   return formatFns(date, fmt);
 }
+
+/**
+ * `YYYY-MM-DD` du jour tel que l'utilisateur l'a choisi dans un calendrier
+ * (composants locaux de la Date). Ne jamais utiliser `toISOString()` pour ça :
+ * minuit local converti en UTC peut retomber la veille.
+ */
+export function toDateOnlyString(date: Date | null | undefined): string | undefined {
+  if (!date || Number.isNaN(date.getTime())) return undefined;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Remplace `new Date(valeur)` pour l'affichage ou le pré-remplissage :
+ * un `YYYY-MM-DD` pur est lu comme ce jour-là en heure locale (et non minuit UTC,
+ * qui s'affiche la veille aux Antilles). Toute autre valeur se comporte comme `new Date`.
+ */
+export function parseDateOnly(value: string | number | Date | null | undefined): Date {
+  if (typeof value === 'string') {
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  return new Date(value as any);
+}
+
+/**
+ * Jour `YYYY-MM-DD` d'une valeur stockée : un `YYYY-MM-DD` pur est renvoyé tel quel,
+ * un horodatage est ramené au jour dans le fuseau de la base.
+ */
+export function toDayKey(value: string | Date | null | undefined, tz?: TimezoneInput): string {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return formatDateForInput(value, tz);
+}

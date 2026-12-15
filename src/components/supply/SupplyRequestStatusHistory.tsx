@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { History, User, ArrowRight } from "lucide-react";
@@ -66,7 +67,7 @@ export function SupplyRequestStatusHistory({ requestId }: SupplyRequestStatusHis
                     {entry.changed_by_name || "Utilisateur inconnu"}
                   </span>
                   <span>
-                    {format(new Date(entry.created_at), "dd/MM/yyyy à HH:mm", { locale: fr })}
+                    {format(parseDateOnly(entry.created_at), "dd/MM/yyyy à HH:mm", { locale: fr })}
                   </span>
                 </div>
                 {entry.comment && <p className="text-sm">{entry.comment}</p>}

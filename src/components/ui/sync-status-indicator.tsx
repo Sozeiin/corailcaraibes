@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { Wifi, WifiOff, RefreshCw, AlertCircle, Cloud, CloudOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ export const SyncStatusIndicator = ({
   const getTooltipText = () => {
     let text = getStatusText();
     if (syncStatus.lastSync) {
-      const lastSync = new Date(syncStatus.lastSync).toLocaleString('fr-FR');
+      const lastSync = parseDateOnly(syncStatus.lastSync).toLocaleString('fr-FR');
       text += `\nDernière sync: ${lastSync}`;
     }
     if (syncStatus.error) {

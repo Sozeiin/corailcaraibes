@@ -1,3 +1,4 @@
+import { toDateOnlyString } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,8 +38,8 @@ export function StockSupplierAnalysis({ baseId, timeRange }: StockSupplierAnalys
           order_items(quantity, unit_price)
         `)
         .eq('status', 'delivered')
-        .gte('delivery_date', startDate.toISOString().split('T')[0])
-        .lte('delivery_date', endDate.toISOString().split('T')[0]);
+        .gte('delivery_date', toDateOnlyString(startDate))
+        .lte('delivery_date', toDateOnlyString(endDate));
 
       if (baseId) {
         ordersQuery = ordersQuery.eq('base_id', baseId);

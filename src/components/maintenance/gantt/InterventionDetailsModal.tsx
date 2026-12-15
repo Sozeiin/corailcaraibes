@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import {
   Dialog,
@@ -84,7 +85,7 @@ export function InterventionDetailsModal({
 
   const formatDate = (dateString: string) => {
     try {
-      return format(new Date(dateString), 'EEEE d MMMM yyyy', { locale: fr });
+      return format(parseDateOnly(dateString), 'EEEE d MMMM yyyy', { locale: fr });
     } catch {
       return dateString;
     }
@@ -290,7 +291,7 @@ export function InterventionDetailsModal({
               <CardContent>
                 <div className="text-sm text-muted-foreground">
                   <p>
-                    Créé le {format(new Date(intervention.created_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
+                    Créé le {format(parseDateOnly(intervention.created_at), 'dd/MM/yyyy à HH:mm', { locale: fr })}
                   </p>
                 </div>
               </CardContent>

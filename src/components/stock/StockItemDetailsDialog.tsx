@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -118,7 +119,7 @@ export function StockItemDetailsDialog({ item, isOpen, onClose }: StockItemDetai
             <p className="text-sm text-muted-foreground">Dernier achat</p>
             <p className="font-semibold">
               {item.lastPurchaseDate 
-                ? new Date(item.lastPurchaseDate).toLocaleDateString('fr-FR')
+                ? parseDateOnly(item.lastPurchaseDate).toLocaleDateString('fr-FR')
                 : 'Aucun'
               }
             </p>

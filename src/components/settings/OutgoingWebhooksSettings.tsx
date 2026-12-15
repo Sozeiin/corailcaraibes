@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -219,7 +220,7 @@ export function OutgoingWebhooksSettings() {
                     {d.is_test && <Badge variant="outline">test</Badge>}
                     <span className="text-muted-foreground">tentative {d.attempt}</span>
                     <span className="text-muted-foreground">
-                      {format(new Date(d.created_at), 'dd/MM/yyyy HH:mm:ss', { locale: fr })}
+                      {format(parseDateOnly(d.created_at), 'dd/MM/yyyy HH:mm:ss', { locale: fr })}
                     </span>
                     {d.checkin_form_id && <span className="font-mono text-xs text-muted-foreground">{d.checkin_form_id.slice(0, 8)}…</span>}
                     {!d.success && d.error && <span className="text-destructive">{d.error}</span>}

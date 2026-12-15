@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, Send, TestTube, Eye, EyeOff } from 'lucide-react';
@@ -409,7 +410,7 @@ export default function AdminPush() {
                       {sub.endpoint.substring(0, 50)}...
                     </TableCell>
                     <TableCell className="text-xs">
-                      {new Date(sub.created_at).toLocaleDateString('fr-FR')}
+                      {parseDateOnly(sub.created_at).toLocaleDateString('fr-FR')}
                     </TableCell>
                     <TableCell>
                       {sub.active ? (

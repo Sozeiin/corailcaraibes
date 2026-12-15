@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -53,7 +54,7 @@ export function ComponentForm({ onCancel }: ComponentFormProps) {
   
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [installationDate, setInstallationDate] = useState<Date | undefined>(
-    formData.installationDate ? new Date(formData.installationDate) : undefined
+    formData.installationDate ? parseDateOnly(formData.installationDate) : undefined
   );
 
   const validateForm = (): string[] => {
@@ -78,7 +79,7 @@ export function ComponentForm({ onCancel }: ComponentFormProps) {
     }
     
     if (formData.installationDate) {
-      const installDate = new Date(formData.installationDate);
+      const installDate = parseDateOnly(formData.installationDate);
       const today = new Date();
       const futureLimit = new Date();
       futureLimit.setFullYear(futureLimit.getFullYear() + 1);

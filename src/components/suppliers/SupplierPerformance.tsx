@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -380,7 +381,7 @@ export function SupplierPerformance({ baseId }: SupplierPerformanceProps) {
                   <TableCell>
                     {supplier.metrics.lastOrderDate ? (
                       <span className="text-sm">
-                        {new Date(supplier.metrics.lastOrderDate).toLocaleDateString('fr-FR')}
+                        {parseDateOnly(supplier.metrics.lastOrderDate).toLocaleDateString('fr-FR')}
                       </span>
                     ) : (
                       <span className="text-muted-foreground">Aucune</span>

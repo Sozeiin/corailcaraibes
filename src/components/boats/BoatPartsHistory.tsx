@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -346,7 +347,7 @@ export const BoatPartsHistory = ({ boatId }: BoatPartsHistoryProps) => {
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-4 w-4" />
-                      <span>{format(new Date(part.date), 'dd MMM yyyy', { locale: fr })}</span>
+                      <span>{format(parseDateOnly(part.date), 'dd MMM yyyy', { locale: fr })}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <User className="h-4 w-4" />

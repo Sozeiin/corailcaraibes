@@ -1,3 +1,4 @@
+import { toDateOnlyString } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -83,12 +84,12 @@ export function ComponentPurchaseDialog({ isOpen, onClose, componentId }: Compon
           component_id: componentId,
           supplier_id: data.supplierId || null,
           stock_item_id: data.stockItemId || null,
-          purchase_date: data.purchaseDate?.toISOString().split('T')[0],
+          purchase_date: toDateOnlyString(data.purchaseDate),
           unit_cost: data.unitCost,
           quantity: data.quantity,
           warranty_months: data.warrantyMonths,
           invoice_reference: data.invoiceReference || null,
-          installation_date: data.installationDate?.toISOString().split('T')[0] || null,
+          installation_date: toDateOnlyString(data.installationDate) || null,
           notes: data.notes || null
         });
       

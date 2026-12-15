@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
@@ -96,7 +97,7 @@ export function PreparationPDF({ preparation, boxes, bases, hidePrices = false }
       yPosition += 6;
 
       pdf.text(`Date d'expédition:`, 20, yPosition);
-      pdf.text(new Date(preparation.created_at).toLocaleDateString('fr-FR'), 80, yPosition);
+      pdf.text(parseDateOnly(preparation.created_at).toLocaleDateString('fr-FR'), 80, yPosition);
       yPosition += 6;
 
       pdf.text(`Statut:`, 20, yPosition);

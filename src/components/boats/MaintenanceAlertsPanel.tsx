@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -143,7 +144,7 @@ export const MaintenanceAlertsPanel: React.FC<MaintenanceAlertsPanelProps> = ({
                   
                   {alert.dueDate && (
                     <p className="text-xs text-muted-foreground">
-                      Échéance: {new Date(alert.dueDate).toLocaleDateString()}
+                      Échéance: {parseDateOnly(alert.dueDate).toLocaleDateString()}
                     </p>
                   )}
                 </div>

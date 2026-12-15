@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -428,7 +429,7 @@ export const BoatDocumentsManager: React.FC<BoatDocumentsManagerProps> = ({ boat
               
               <div className="text-xs text-muted-foreground mb-3">
                 <p>Taille: {formatFileSize(document.file_size)}</p>
-                <p>Ajouté: {new Date(document.uploaded_at).toLocaleDateString()}</p>
+                <p>Ajouté: {parseDateOnly(document.uploaded_at).toLocaleDateString()}</p>
               </div>
               
               <div className="flex space-x-2">

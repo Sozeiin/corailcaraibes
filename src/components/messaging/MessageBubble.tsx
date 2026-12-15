@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -44,7 +45,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             </Badge>
           )}
           <span className="text-xs text-muted-foreground">
-            {format(new Date(message.created_at), 'HH:mm', { locale: fr })}
+            {format(parseDateOnly(message.created_at), 'HH:mm', { locale: fr })}
           </span>
         </div>
 

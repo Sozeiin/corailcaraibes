@@ -1,3 +1,4 @@
+import { getLocalDateString, parseDateOnly, toDateOnlyString } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -172,14 +173,14 @@ export function StockItemQuotes({
         quote_number: quoteData.quoteNumber,
         unit_price: quoteData.unitPrice,
         minimum_quantity: quoteData.minimumQuantity,
-        validity_date: quoteData.validityDate ? quoteData.validityDate.toISOString().split('T')[0] : null,
+        validity_date: quoteData.validityDate ? toDateOnlyString(quoteData.validityDate) : null,
         delivery_days: quoteData.deliveryDays,
         currency: quoteData.currency,
         payment_terms: quoteData.paymentTerms,
         warranty_months: quoteData.warrantyMonths,
         notes: quoteData.notes,
         status: 'received',
-        response_date: new Date().toISOString().split('T')[0],
+        response_date: getLocalDateString(),
         requested_by: user.data.user?.id
       }).select();
       if (error) throw error;
@@ -508,7 +509,7 @@ export function StockItemQuotes({
                     <TableCell>{quote.minimum_quantity}</TableCell>
                     <TableCell>{quote.delivery_days} jours</TableCell>
                     <TableCell>
-                      {quote.validity_date ? format(new Date(quote.validity_date), 'dd/MM/yyyy', {
+                      {quote.validity_date ? format(parseDateOnly(quote.validity_date), 'dd/MM/yyyy', {
                   locale: fr
                 }) : '-'}
                     </TableCell>

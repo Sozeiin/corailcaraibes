@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +60,7 @@ export function StockAnalyticsCharts({ baseId, category, timeRange }: StockAnaly
 
       // Group by date
       const dailyUsage = data.reduce((acc: any, item: any) => {
-        const date = new Date(item.used_at).toLocaleDateString('fr-FR');
+        const date = parseDateOnly(item.used_at).toLocaleDateString('fr-FR');
         if (!acc[date]) {
           acc[date] = { date, quantity: 0, items: 0 };
         }

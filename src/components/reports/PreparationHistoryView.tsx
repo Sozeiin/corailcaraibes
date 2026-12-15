@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -285,7 +286,7 @@ export function PreparationHistoryView() {
                           </span>
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
-                            {new Date(item.created_at).toLocaleDateString('fr-FR')}
+                            {parseDateOnly(item.created_at).toLocaleDateString('fr-FR')}
                           </span>
                           {item.duration_minutes && (
                             <span className="flex items-center gap-1">
@@ -316,7 +317,7 @@ export function PreparationHistoryView() {
                   {item.completion_date && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <CheckCircle className="h-3 w-3 text-success" />
-                      <span>Terminée le {new Date(item.completion_date).toLocaleDateString('fr-FR')}</span>
+                      <span>Terminée le {parseDateOnly(item.completion_date).toLocaleDateString('fr-FR')}</span>
                     </div>
                   )}
                 </div>

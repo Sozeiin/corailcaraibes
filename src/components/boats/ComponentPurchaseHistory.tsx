@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -128,7 +129,7 @@ export function ComponentPurchaseHistory({ componentId, subComponentId, componen
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-4 w-4" />
-                        <span>Achat: {new Date(purchase.purchase_date).toLocaleDateString()}</span>
+                        <span>Achat: {parseDateOnly(purchase.purchase_date).toLocaleDateString()}</span>
                       </div>
                       
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -158,7 +159,7 @@ export function ComponentPurchaseHistory({ componentId, subComponentId, componen
 
                     {purchase.installation_date && (
                       <div className="text-sm text-muted-foreground">
-                        <span className="font-medium">Installation:</span> {new Date(purchase.installation_date).toLocaleDateString()}
+                        <span className="font-medium">Installation:</span> {parseDateOnly(purchase.installation_date).toLocaleDateString()}
                       </div>
                     )}
 

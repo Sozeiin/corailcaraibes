@@ -1,3 +1,4 @@
+import { toDateOnlyString } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,8 +56,8 @@ export function SupplierAnalytics({ baseId, timeRange }: SupplierAnalyticsProps)
           *,
           suppliers!supplier_id(id, name, category)
         `)
-        .gte('evaluation_date', startDate.toISOString().split('T')[0])
-        .lte('evaluation_date', endDate.toISOString().split('T')[0]);
+        .gte('evaluation_date', toDateOnlyString(startDate))
+        .lte('evaluation_date', toDateOnlyString(endDate));
 
       const { data: evaluations, error: evaluationsError } = await evaluationsQuery;
       if (evaluationsError) throw evaluationsError;

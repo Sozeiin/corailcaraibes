@@ -1,3 +1,4 @@
+import { getLocalDateString } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -109,7 +110,7 @@ export function SchedulingRulesManager({ isEnabled }: SchedulingRulesManagerProp
       onSave({
         ...formData,
         id: rule?.id || Date.now().toString(),
-        createdAt: rule?.createdAt || new Date().toISOString().split('T')[0]
+        createdAt: rule?.createdAt || getLocalDateString()
       } as SchedulingRule);
     };
 

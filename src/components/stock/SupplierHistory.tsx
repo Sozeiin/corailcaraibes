@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -198,7 +199,7 @@ export function SupplierHistory({ stockItem }: SupplierHistoryProps) {
             {stockItem.lastPurchaseDate && (
               <div className="pt-2 border-t">
                 <div className="text-sm text-muted-foreground">
-                  Dernier achat: {new Date(stockItem.lastPurchaseDate).toLocaleDateString('fr-FR')}
+                  Dernier achat: {parseDateOnly(stockItem.lastPurchaseDate).toLocaleDateString('fr-FR')}
                 </div>
                 {stockItem.lastPurchaseCost && (
                   <div className="text-sm text-muted-foreground">
@@ -256,13 +257,13 @@ export function SupplierHistory({ stockItem }: SupplierHistoryProps) {
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3 w-3 text-muted-foreground" />
                       <span>
-                        Premier achat: {new Date(supplier.firstOrder).toLocaleDateString('fr-FR')}
+                        Premier achat: {parseDateOnly(supplier.firstOrder).toLocaleDateString('fr-FR')}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3 w-3 text-muted-foreground" />
                       <span>
-                        Dernier achat: {new Date(supplier.lastOrder).toLocaleDateString('fr-FR')}
+                        Dernier achat: {parseDateOnly(supplier.lastOrder).toLocaleDateString('fr-FR')}
                       </span>
                     </div>
                   </div>

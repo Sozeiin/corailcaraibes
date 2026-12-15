@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -260,7 +261,7 @@ export function OrderLinkDialog({
                     )}
 
                     <div className="text-xs text-muted-foreground">
-                      {item.type === 'supply_request' ? 'Demande' : 'Commande'} créée le {new Date(item.created_at).toLocaleDateString('fr-FR')}
+                      {item.type === 'supply_request' ? 'Demande' : 'Commande'} créée le {parseDateOnly(item.created_at).toLocaleDateString('fr-FR')}
                     </div>
                   </CardContent>
                 </Card>

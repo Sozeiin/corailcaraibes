@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -193,7 +194,7 @@ function processPreparationReportData(
   // Monthly trend
   const monthlyData = new Map();
   allPreparations.forEach(prep => {
-    const month = new Date(prep.created_at).toLocaleDateString('fr-FR', { 
+    const month = parseDateOnly(prep.created_at).toLocaleDateString('fr-FR', { 
       year: 'numeric', 
       month: 'short' 
     });
@@ -267,7 +268,7 @@ function processPreparationReportData(
       totalPreparations: boatPreparations.length,
       averageTime: Math.round(avgTime),
       anomaliesCount: boatAnomalies,
-      lastPreparation: lastPrep ? new Date(lastPrep.created_at).toLocaleDateString('fr-FR') : null
+      lastPreparation: lastPrep ? parseDateOnly(lastPrep.created_at).toLocaleDateString('fr-FR') : null
     };
   }).filter(boat => boat.totalPreparations > 0);
 

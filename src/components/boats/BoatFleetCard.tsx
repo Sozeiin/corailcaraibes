@@ -1,3 +1,4 @@
+import { parseDateOnly } from '@/lib/dateUtils';
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -148,7 +149,7 @@ export const BoatFleetCard: React.FC<BoatFleetCardProps> = ({
           {boat.next_maintenance && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Calendar className="h-4 w-4" />
-              <span>Maintenance: {new Date(boat.next_maintenance).toLocaleDateString()}</span>
+              <span>Maintenance: {parseDateOnly(boat.next_maintenance).toLocaleDateString()}</span>
             </div>
           )}
 
