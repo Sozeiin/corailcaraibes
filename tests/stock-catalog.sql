@@ -25,7 +25,13 @@ BEGIN
   INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(chef,true,director);
   -- The super administrator displayed as Direction can grant the permission and create articles too.
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',super_admin,'role','authenticated')::text, true);
-  INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(tech,true,super_admin);
+  INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(tech,true,super_admin)
+  ON CONFLICT (user_id) DO UPDATE SET granted=EXCLUDED.granted,granted_by=EXCLUDED.granted_by;
+  INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(tech,false,super_admin)
+  ON CONFLICT (user_id) DO UPDATE SET granted=EXCLUDED.granted,granted_by=EXCLUDED.granted_by;
+  INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(tech,true,super_admin)
+  ON CONFLICT (user_id) DO UPDATE SET granted=EXCLUDED.granted,granted_by=EXCLUDED.granted_by;
+  IF NOT EXISTS(SELECT 1 FROM public.catalog_creation_permissions WHERE user_id=tech AND granted) THEN RAISE EXCEPTION 'FAIL: super admin permission read'; END IF;
   IF NOT public.can_create_catalog_article() THEN RAISE EXCEPTION 'FAIL: super admin catalog rights'; END IF;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',chef,'role','authenticated')::text, true);
   INSERT INTO public.stock_products(name,unit,photo_url) VALUES(fixture,'pièce','photo-test.jpg') RETURNING id INTO product;
