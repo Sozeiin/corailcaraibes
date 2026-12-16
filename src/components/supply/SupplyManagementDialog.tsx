@@ -35,7 +35,7 @@ interface SupplyManagementDialogProps {
 
 export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: SupplyManagementDialogProps) {
   const queryClient = useQueryClient();
-  const [action, setAction] = useState<'approve' | 'reject' | 'order' | 'ship' | null>(null);
+  const [action, setAction] = useState<'approve' | 'reject' | 'order' | 'ship' | 'complete' | null>(null);
   const addComment = useAddSupplyRequestComment();
   const { registerForm, unregisterForm } = useFormState();
 
@@ -185,15 +185,21 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
         updateData.tracking_number = data.tracking_number;
         updateData.carrier = data.carrier;
         updateData.shipped_at = new Date().toISOString();
+      } else if (data.status === 'completed') {
+        updateData.completed_at = new Date().toISOString();
       }
 
       // Update supply request first
-      const { error: updateError } = await supabase
+      const { data: updatedRows, error: updateError } = await supabase
         .from('supply_requests')
         .update(updateData)
-        .eq('id', data.id);
+        .eq('id', data.id)
+        .select('id');
 
       if (updateError) throw updateError;
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error("Vous n'avez pas les droits pour modifier cette demande.");
+      }
 
       // If status is 'ordered' and we have purchase details, create purchase history entry
       if (data.status === 'ordered' && data.purchase_price && data.supplier_name && request) {
@@ -213,7 +219,9 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
       console.error('Error updating supply request:', error);
       toast({
         title: "Erreur",
-        description: "Une erreur est survenue lors de la mise à jour.",
+        description: error instanceof Error && error.message
+          ? error.message
+          : "Une erreur est survenue lors de la mise à jour.",
         variant: "destructive",
       });
     },
@@ -295,6 +303,23 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
     });
   };
 
+  const handleComplete = (data: FormData) => {
+    if (!request) return;
+
+    if (data.workflow_comment?.trim()) {
+      addComment.mutate({
+        requestId: request.id,
+        comment: data.workflow_comment.trim(),
+        statusAtComment: 'completed',
+      });
+    }
+
+    updateMutation.mutate({
+      id: request.id,
+      status: 'completed',
+    });
+  };
+
   const onSubmit = (data: FormData) => {
     switch (action) {
       case 'approve':
@@ -308,6 +333,9 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
         break;
       case 'ship':
         handleShip(data);
+        break;
+      case 'complete':
+        handleComplete(data);
         break;
     }
   };
@@ -344,7 +372,14 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
         break;
       case 'ordered':
         actions.push(
-          { key: 'ship', label: 'Marquer comme expédié', icon: Truck, variant: 'default' as const }
+          { key: 'ship', label: 'Marquer comme expédié', icon: Truck, variant: 'default' as const },
+          { key: 'complete', label: 'Marquer comme terminé', icon: CheckCircle, variant: 'outline' as const }
+        );
+        break;
+      case 'shipped':
+      case 'received':
+        actions.push(
+          { key: 'complete', label: 'Marquer comme terminé', icon: CheckCircle, variant: 'default' as const }
         );
         break;
     }
@@ -541,6 +576,24 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
                 </div>
               )}
 
+              {action === 'complete' && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    La demande sera clôturée et déplacée dans l'onglet Archive.
+                  </p>
+                  <Label htmlFor="workflow_comment" className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Commentaire de clôture (optionnel)
+                  </Label>
+                  <Textarea
+                    id="workflow_comment"
+                    {...form.register('workflow_comment')}
+                    placeholder="Ex: Pièce reçue et rangée en stock..."
+                    rows={3}
+                  />
+                </div>
+              )}
+
               <div className="flex gap-2 justify-end">
                 <Button type="button" variant="outline" onClick={() => setAction(null)}>
                   Annuler
@@ -556,9 +609,6 @@ export function SupplyManagementDialog({ isOpen, onClose, request, onSuccess }: 
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>Aucune action disponible pour ce statut.</p>
-              <p className="text-sm">
-                La demande sera automatiquement terminée lors du scan en stock.
-              </p>
             </div>
           )}
         </div>
