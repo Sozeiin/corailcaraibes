@@ -11,7 +11,7 @@
 - Adding a stock location must reuse the persisted stock_items.product_id and refresh product and location queries; omitting that link creates a duplicate master via the legacy trigger.
 - Stock master edits synchronize shared fields across locations through stock_private triggers; item-management guards enforce authorization and reject deletion of referenced locations to preserve history.
 - The stock catalog (`stock_products`) is shared by all bases; `stock_items` holds only per-base quantity/location, and DB triggers re-copy catalog metadata so local writes can never erase photos or details.
-- Catalog creation is gated by `catalog_creation_permissions` via `can_create_catalog_article()`; only Direction writes grants, so the permission cannot be self-assigned.
+- Catalog creation is gated by `catalog_creation_permissions` via `can_create_catalog_article()`; only Direction (including the super admin shown as Direction) writes grants, so the permission cannot be self-assigned.
 - Scanner stock changes go through `adjust_catalog_stock` (base-scoped, idempotent per movement id, stock and history in one transaction).
 - Check-in/check-out drafts are never auto-deleted and never overwritten by an empty form (`isEmpty` option of useFormPersistence); restore reads checklist items through a ref so a reload can't lose entries.
 - Date-only values (`YYYY-MM-DD`) are written with `toDateOnlyString`/`getLocalDateString` and read with `parseDateOnly`/`formatDateSafe` from `src/lib/dateUtils.ts`; never `toISOString().split` or `new Date("YYYY-MM-DD")`, which shift the day across time zones.

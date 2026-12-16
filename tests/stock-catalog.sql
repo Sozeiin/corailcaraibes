@@ -1,10 +1,11 @@
 -- Transactional regression test: it always ends with an exception, so every fixture rolls back.
 DO $$
-DECLARE director uuid; chef uuid; chef_base uuid; tech uuid; tech_base uuid; other_base uuid;
+DECLARE director uuid; super_admin uuid; chef uuid; chef_base uuid; tech uuid; tech_base uuid; other_base uuid;
   product uuid; scan uuid := gen_random_uuid(); item jsonb; qty int; photo text; failed boolean;
   fixture text := '__catalog_test_' || gen_random_uuid()::text;
 BEGIN
   SELECT user_id INTO STRICT director FROM public.user_roles WHERE role='direction' LIMIT 1;
+  SELECT user_id INTO STRICT super_admin FROM public.user_roles WHERE role='super_admin' LIMIT 1;
   SELECT p.id,p.base_id INTO STRICT chef,chef_base FROM public.profiles p WHERE p.role='chef_base' AND p.base_id IS NOT NULL AND public.has_role(p.id,'chef_base') LIMIT 1;
   SELECT p.id,p.base_id INTO STRICT tech,tech_base FROM public.profiles p WHERE p.role='technicien' AND p.base_id IS NOT NULL AND public.has_role(p.id,'technicien') LIMIT 1;
   SELECT id INTO STRICT other_base FROM public.bases WHERE id<>chef_base LIMIT 1;
@@ -22,6 +23,10 @@ BEGIN
   -- 3. Direction grants it; then the chef can create.
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',director,'role','authenticated')::text, true);
   INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(chef,true,director);
+  -- The super administrator displayed as Direction can grant the permission and create articles too.
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',super_admin,'role','authenticated')::text, true);
+  INSERT INTO public.catalog_creation_permissions(user_id,granted,granted_by) VALUES(tech,true,super_admin);
+  IF NOT public.can_create_catalog_article() THEN RAISE EXCEPTION 'FAIL: super admin catalog rights'; END IF;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',chef,'role','authenticated')::text, true);
   INSERT INTO public.stock_products(name,unit,photo_url) VALUES(fixture,'pièce','photo-test.jpg') RETURNING id INTO product;
   -- 4. Article is visible to a technician without local stock.

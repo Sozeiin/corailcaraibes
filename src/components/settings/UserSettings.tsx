@@ -16,6 +16,121 @@ import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadCatalogCreationPermission, saveCatalogCreationPermission } from '@/lib/catalogPermission';
 
+interface UserFormProps {
+  user: any;
+  bases: Array<{ id: string; name: string }>;
+  onSave: (data: any) => void;
+  onCancel: () => void;
+  isSaving: boolean;
+}
+
+function UserForm({ user, bases, onSave, onCancel, isSaving }: UserFormProps) {
+  const [formData, setFormData] = useState({
+    name: user.name || '',
+    email: user.email || '',
+    role: user.role || 'technicien',
+    base_id: user.base_id || '',
+    canCreateArticles: false,
+  });
+
+  React.useEffect(() => {
+    void loadCatalogCreationPermission(user.id)
+      .then((granted) => setFormData((current: any) => ({ ...current, canCreateArticles: granted })))
+      .catch(() => undefined);
+  }, [user.id]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="name">Nom *</Label>
+          <Input
+            id="name"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+          />
+        </div>
+        <div>
+          <Label htmlFor="email">Email *</Label>
+          <Input
+            id="email"
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            required
+            disabled
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="role">Rôle *</Label>
+          <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="technicien">Technicien</SelectItem>
+              <SelectItem value="chef_base">Chef de base</SelectItem>
+              <SelectItem value="administratif">Administratif</SelectItem>
+              <SelectItem value="direction">Direction</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="base">Base</Label>
+          <Select
+            value={formData.base_id}
+            onValueChange={(value) => setFormData({ ...formData, base_id: value })}
+            disabled={formData.role === 'direction'}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Sélectionner une base" />
+            </SelectTrigger>
+            <SelectContent>
+              {bases.map((base) => (
+                <SelectItem key={base.id} value={base.id}>
+                  {base.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+        <div>
+          <Label htmlFor="can-create-articles">Autoriser la création d'articles dans le catalogue</Label>
+          <p className="text-xs text-muted-foreground">La Direction a toujours ce droit.</p>
+        </div>
+        <Switch
+          id="can-create-articles"
+          checked={formData.role === 'direction' || formData.canCreateArticles}
+          disabled={formData.role === 'direction' || isSaving}
+          onCheckedChange={(checked) => setFormData({ ...formData, canCreateArticles: checked })}
+        />
+      </div>
+
+      <div className="flex gap-2">
+        <Button type="submit" disabled={isSaving}>
+          <Save className="h-4 w-4 mr-2" />
+          {isSaving ? 'Enregistrement...' : 'Sauvegarder'}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+          <X className="h-4 w-4 mr-2" />
+          Annuler
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function UserSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -72,10 +187,10 @@ export function UserSettings() {
         description: "Les informations de l'utilisateur ont été mises à jour."
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Erreur",
-        description: "Impossible de modifier l'utilisateur.",
+        description: error?.message || "Impossible de modifier l'utilisateur.",
         variant: "destructive"
       });
     }
@@ -152,115 +267,6 @@ export function UserSettings() {
     }
   };
 
-  const UserForm = ({ user, onSave, onCancel }: any) => {
-    const [formData, setFormData] = useState({
-      name: user.name || '',
-      email: user.email || '',
-      role: user.role || 'technicien',
-      base_id: user.base_id || '',
-      canCreateArticles: false,
-    });
-
-    React.useEffect(() => {
-      void loadCatalogCreationPermission(user.id)
-        .then((granted) => setFormData((current: any) => ({ ...current, canCreateArticles: granted })))
-        .catch(() => undefined);
-    }, [user.id]);
-
-    const handleSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
-      onSave(formData);
-    };
-
-    return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="name">Nom *</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="email">Email *</Label>
-            <Input
-              id="email"
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              required
-              disabled
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="role">Rôle *</Label>
-            <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="technicien">Technicien</SelectItem>
-                <SelectItem value="chef_base">Chef de base</SelectItem>
-                <SelectItem value="administratif">Administratif</SelectItem>
-                <SelectItem value="direction">Direction</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="base">Base</Label>
-            <Select 
-              value={formData.base_id} 
-              onValueChange={(value) => setFormData({ ...formData, base_id: value })}
-              disabled={formData.role === 'direction'}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Sélectionner une base" />
-              </SelectTrigger>
-              <SelectContent>
-                {bases.map((base) => (
-                  <SelectItem key={base.id} value={base.id}>
-                    {base.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-
-        <div className="flex items-start justify-between gap-4 rounded-md border p-3">
-            <div>
-              <Label htmlFor="can-create-articles">Autoriser la création d'articles dans le catalogue</Label>
-              <p className="text-xs text-muted-foreground">La Direction a toujours ce droit.</p>
-            </div>
-            <Switch
-              id="can-create-articles"
-              checked={formData.role === 'direction' || formData.canCreateArticles}
-              disabled={formData.role === 'direction'}
-              onCheckedChange={(checked) => setFormData({ ...formData, canCreateArticles: checked })}
-            />
-          </div>
-
-        <div className="flex gap-2">
-          <Button type="submit" disabled={updateMutation.isPending}>
-            <Save className="h-4 w-4 mr-2" />
-            Sauvegarder
-          </Button>
-          <Button type="button" variant="outline" onClick={onCancel}>
-            <X className="h-4 w-4 mr-2" />
-            Annuler
-          </Button>
-        </div>
-      </form>
-    );
-  };
-
   if (isLoading) {
     return <div>Chargement des utilisateurs...</div>;
   }
@@ -282,8 +288,10 @@ export function UserSettings() {
               {editingUser?.id === user.id ? (
                 <UserForm
                   user={user}
+                  bases={bases}
                   onSave={handleSave}
                   onCancel={() => setEditingUser(null)}
+                  isSaving={updateMutation.isPending}
                 />
               ) : (
                 <div className="space-y-4">
