@@ -1,3 +1,5 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
+import { useBoatEngines } from '@/hooks/useBoatEngines';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -52,6 +54,7 @@ interface ChecklistHistoryItem {
 
 export const BoatChecklistHistory = ({ boatId }: BoatChecklistHistoryProps) => {
   const { user } = useAuth();
+  const { data: currentEngines = [] } = useBoatEngines(boatId);
   const [selectedChecklist, setSelectedChecklist] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
   const { toast } = useToast();
@@ -358,9 +361,9 @@ export const BoatChecklistHistory = ({ boatId }: BoatChecklistHistoryProps) => {
               {enginesWithDelta && enginesWithDelta.length > 0 && (
                 <div className="mb-4 flex flex-wrap gap-2">
                   <span className="text-xs font-medium text-muted-foreground mr-1">Moteurs:</span>
-                  {enginesWithDelta.map((engine) => (
+                  {sortEngineComponents(enginesWithDelta, currentEngines).map((engine) => (
                     <Badge key={engine.component_id} variant="outline" className="text-xs">
-                      {engine.component_name}: {engine.hours}h
+                      {getEngineDisplayName(engine, currentEngines)}: {engine.hours}h
                       {engine.delta != null && engine.delta > 0 && (
                         <span className="ml-1 font-bold text-green-600">(+{engine.delta}h)</span>
                       )}

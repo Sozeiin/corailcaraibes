@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -365,7 +366,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {components.map((component) => {
+              {sortEngineComponents(components).map((component) => {
                 const nextMaintenance = component.next_maintenance_date ? parseDateOnly(component.next_maintenance_date) : null;
                 const isOverdue = nextMaintenance && nextMaintenance < now;
                 const isUpcoming = nextMaintenance && nextMaintenance <= new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -379,7 +380,7 @@ export const BoatMaintenancePlanner = ({ boatId, boatName }: BoatMaintenancePlan
                         'bg-green-500'
                       }`} />
                       <div>
-                        <p className="font-medium">{component.component_name}</p>
+                        <p className="font-medium">{getEngineDisplayName(component)}</p>
                         <p className="text-sm text-muted-foreground">
                           {component.component_type} • {component.manufacturer}
                         </p>

@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { format } from 'date-fns';
@@ -28,7 +29,7 @@ export function ComponentDetailsView({ component, onClose }: ComponentDetailsVie
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">{component.componentName}</h2>
+          <h2 className="text-2xl font-bold">{getEngineDisplayName(component)}</h2>
           <p className="text-muted-foreground">{component.componentType}</p>
         </div>
         <Button variant="outline" onClick={onClose}>
@@ -259,8 +260,8 @@ function MaintenanceHistoryTab({ component }: { component: BoatComponent }) {
           id: '',
           boatId: component.boatId || '',
           technicianId: '',
-          title: `Maintenance ${component.componentName}`,
-          description: `Intervention de maintenance pour le composant ${component.componentName}`,
+          title: `Maintenance ${getEngineDisplayName(component)}`,
+          description: `Intervention de maintenance pour le composant ${getEngineDisplayName(component)}`,
           status: 'scheduled',
           scheduledDate: new Date().toISOString(),
           tasks: [],

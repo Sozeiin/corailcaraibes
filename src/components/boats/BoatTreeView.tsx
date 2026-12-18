@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Settings, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -92,7 +93,7 @@ function ComponentNode({ component, onEdit, onDetails }: ComponentNodeProps) {
               
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h4 className="font-medium text-base">{component.componentName}</h4>
+                  <h4 className="font-medium text-base">{getEngineDisplayName(component)}</h4>
                   <Badge variant={getStatusBadgeVariant(component.status)} className="text-xs">
                     {getStatusLabel(component.status)}
                   </Badge>
@@ -174,7 +175,7 @@ function ComponentNode({ component, onEdit, onDetails }: ComponentNodeProps) {
 
 export function BoatTreeView({ components, onComponentEdit, onComponentDetails }: BoatTreeViewProps) {
   // Group components by type for better organization
-  const groupedComponents = components.reduce((acc, component) => {
+  const groupedComponents = sortEngineComponents(components).reduce((acc, component) => {
     const type = component.componentType;
     if (!acc[type]) {
       acc[type] = [];

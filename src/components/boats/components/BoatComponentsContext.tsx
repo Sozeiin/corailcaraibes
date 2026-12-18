@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import type { BoatComponent } from '@/types';
-import { compareEngineComponents } from '@/utils/engineComponentOrder';
+import { compareEngineComponents, getEngineComponentRank } from '@/utils/engineComponentOrder';
 
 interface ComponentFormData {
   componentName: string;
@@ -194,6 +194,8 @@ export function BoatComponentsProvider({ children, boatId, boatName }: BoatCompo
           )
         );
     }
+
+    filtered.sort((a, b) => getEngineComponentRank(a.componentType, a.componentName) - getEngineComponentRank(b.componentType, b.componentName));
 
     console.log(`Filtered ${filtered.length} components from ${components.length} total`);
     return filtered;

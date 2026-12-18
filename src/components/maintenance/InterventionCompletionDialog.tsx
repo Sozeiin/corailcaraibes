@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -77,7 +78,7 @@ export const InterventionCompletionDialog: React.FC<InterventionCompletionDialog
       return;
     }
 
-    setEngineComponents(data || []);
+    setEngineComponents(sortEngineComponents(data || []));
     
     // Initialize form with current engine hours
     const initialUpdates: any = {};
@@ -152,12 +153,12 @@ export const InterventionCompletionDialog: React.FC<InterventionCompletionDialog
 
         if (componentError) {
           console.error('❌ Error updating component:', componentError);
-          throw new Error(`Erreur lors de la mise à jour du composant ${component.component_name}: ${componentError.message}`);
+          throw new Error(`Erreur lors de la mise à jour du composant ${getEngineDisplayName(component)}: ${componentError.message}`);
         }
 
         if (!updatedComponent || updatedComponent.length === 0) {
           console.error('❌ No component updated, possibly blocked by RLS policy');
-          throw new Error(`Impossible de mettre à jour le composant ${component.component_name}. Vérifiez vos permissions.`);
+          throw new Error(`Impossible de mettre à jour le composant ${getEngineDisplayName(component)}. Vérifiez vos permissions.`);
         }
 
         console.log(`✅ Component ${componentId} updated successfully:`, updatedComponent[0]);
@@ -238,7 +239,7 @@ export const InterventionCompletionDialog: React.FC<InterventionCompletionDialog
                   
                   return (
                     <div key={engine.id} className="border rounded-lg p-4 space-y-3">
-                      <h4 className="font-medium">{engine.component_name}</h4>
+                      <h4 className="font-medium">{getEngineDisplayName(engine)}</h4>
                       
                       <div className="space-y-2">
                         <Label htmlFor={`engine_hours_${engine.id}`}>

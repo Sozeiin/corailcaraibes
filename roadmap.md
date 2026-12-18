@@ -23,3 +23,7 @@
 - [x] Ajouter la permission à la création et modification des utilisateurs.
 - [x] Tester les droits et l’isolation des bases en base de données.
 - [ ] Vérifier le parcours connecté : connexion de test indisponible sur ce Supabase externe.
+
+# Noms des moteurs
+- [x] Partager les noms configurés avec le côté explicite et l’ordre bâbord, tribord, génératrice.
+- [x] Vérifier les noms personnalisés, les historiques et la finalisation de maintenance avec des données simulées ; 29 tests réussis.

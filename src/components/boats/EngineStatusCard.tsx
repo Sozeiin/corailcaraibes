@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -80,7 +81,7 @@ export const EngineStatusCard: React.FC<EngineStatusCardProps> = ({ engine, boat
           <CardTitle className="flex items-center justify-between text-sm">
             <div className="flex items-center">
               <Cog className="h-4 w-4 mr-2" />
-              {engine.component_type || engine.component_name}
+              {getEngineDisplayName(engine)}
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={getStatusBadgeVariant(engine.status)}>

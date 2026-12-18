@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import React, { useState } from 'react';
 import { Edit, Trash2, Wrench, AlertTriangle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -55,7 +56,7 @@ function ComponentCard({ component }: ComponentCardProps) {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <div>
-                <h4 className="font-medium text-lg">{component.componentName}</h4>
+                <h4 className="font-medium text-lg">{getEngineDisplayName(component)}</h4>
                 <p className="text-sm text-muted-foreground">{component.componentType}</p>
               </div>
             </div>
@@ -123,7 +124,7 @@ function ComponentCard({ component }: ComponentCardProps) {
             <AlertDialogDescription className="space-y-2">
               <p>
                 Êtes-vous sûr de vouloir supprimer le composant{' '}
-                <span className="font-semibold">"{component.componentName}"</span> ?
+                <span className="font-semibold">"{getEngineDisplayName(component)}"</span> ?
               </p>
               <p className="text-sm text-muted-foreground">
                 Cette action est irréversible. Toutes les données associées à ce composant seront perdues.

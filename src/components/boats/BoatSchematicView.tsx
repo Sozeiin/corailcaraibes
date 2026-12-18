@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -71,7 +72,7 @@ export function BoatSchematicView({ components, onComponentClick }: BoatSchemati
             <line x1="25" y1="75" x2="75" y2="75" stroke="hsl(var(--primary))" strokeWidth="0.3" className="opacity-40" />
             
             {/* Component positions */}
-            {components.map((component) => {
+            {sortEngineComponents(components).map((component) => {
               const position = getComponentPosition(component.componentType);
               const statusColor = getStatusColor(component.status);
               
@@ -106,7 +107,7 @@ export function BoatSchematicView({ components, onComponentClick }: BoatSchemati
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-xs">
                       <div className="space-y-1">
-                        <p className="font-medium">{component.componentName}</p>
+                        <p className="font-medium">{getEngineDisplayName(component)}</p>
                         <p className="text-sm text-muted-foreground">{component.componentType}</p>
                         <Badge
                           variant="secondary"

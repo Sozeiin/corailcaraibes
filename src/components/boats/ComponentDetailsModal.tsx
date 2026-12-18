@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { X, Calendar, Wrench, Info, Settings, Package, DollarSign } from 'lucide-react';
@@ -67,7 +68,7 @@ export function ComponentDetailsModal({
             <div className="flex items-center gap-3">
               <Wrench className="h-6 w-6 text-primary" />
               <div>
-                <DialogTitle className="text-xl">{component.componentName}</DialogTitle>
+                <DialogTitle className="text-xl">{getEngineDisplayName(component)}</DialogTitle>
                 <p className="text-sm text-muted-foreground">{component.componentType}</p>
               </div>
               <Badge variant={getStatusBadgeVariant(component.status)}>
@@ -204,21 +205,21 @@ export function ComponentDetailsModal({
             <TabsContent value="subcomponents">
               <SubComponentManager
                 parentComponentId={component.id}
-                parentComponentName={component.componentName}
+                parentComponentName={getEngineDisplayName(component)}
               />
             </TabsContent>
 
             <TabsContent value="stock">
               <ComponentStockLinkManager
                 componentId={component.id}
-                componentName={component.componentName}
+                componentName={getEngineDisplayName(component)}
               />
             </TabsContent>
 
             <TabsContent value="purchases">
               <ComponentPurchaseHistory
                 componentId={component.id}
-                componentName={component.componentName}
+                componentName={getEngineDisplayName(component)}
               />
             </TabsContent>
           </Tabs>

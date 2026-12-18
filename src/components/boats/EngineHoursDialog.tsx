@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -45,6 +46,7 @@ interface EngineHoursDialogProps {
   engine: {
     id: string;
     component_name: string;
+    component_type?: string;
     current_engine_hours: number;
     last_oil_change_hours: number;
     oil_change_interval_hours?: number;
@@ -132,7 +134,7 @@ export const EngineHoursDialog: React.FC<EngineHoursDialogProps> = ({
         <DialogHeader>
           <DialogTitle>Modifier les heures moteur</DialogTitle>
           <DialogDescription>
-            {engine.component_name}
+            {getEngineDisplayName(engine)}
           </DialogDescription>
         </DialogHeader>
 

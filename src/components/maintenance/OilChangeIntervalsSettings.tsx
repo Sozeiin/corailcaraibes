@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -54,6 +55,7 @@ export function OilChangeIntervalsSettings() {
       if (!map.has(key)) map.set(key, { boatName, items: [] });
       map.get(key)!.items.push(c);
     });
+    map.forEach(group => { group.items = sortEngineComponents(group.items); });
     return Array.from(map.values()).sort((a, b) => a.boatName.localeCompare(b.boatName));
   }, [components]);
 
@@ -97,7 +99,7 @@ export function OilChangeIntervalsSettings() {
                     <div key={component.id} className="space-y-2 rounded-md border bg-muted/30 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <Label htmlFor={`interval-${component.id}`} className="text-sm font-medium">
-                          {component.component_name}
+                          {getEngineDisplayName(component)}
                         </Label>
                         {component.component_type && (
                           <Badge variant="outline" className="text-xs font-normal">

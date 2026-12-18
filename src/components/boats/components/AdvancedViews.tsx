@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import React, { useState } from 'react';
 import { Grid, List, Table, Calendar, History, Settings, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -181,7 +182,7 @@ function ComponentGridCard({ component, onComponentClick }: { component: any; on
       <CardContent className="p-4">
         <div className="space-y-3">
           <div>
-            <h4 className="font-medium">{component.componentName}</h4>
+            <h4 className="font-medium">{getEngineDisplayName(component)}</h4>
             <p className="text-sm text-muted-foreground">{component.componentType}</p>
           </div>
           
@@ -232,7 +233,7 @@ function ComponentListItem({ component, onComponentClick }: { component: any; on
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div>
-              <h4 className="font-medium">{component.componentName}</h4>
+              <h4 className="font-medium">{getEngineDisplayName(component)}</h4>
               <p className="text-sm text-muted-foreground">{component.componentType}</p>
             </div>
             <Badge variant="secondary">{component.status}</Badge>
@@ -263,7 +264,7 @@ function ComponentTableRow({ component, onComponentClick }: { component: any; on
   
   return (
     <tr className="border-b hover:bg-muted/50 cursor-pointer" onClick={() => onComponentClick(component)}>
-      <td className="p-3 font-medium">{component.componentName}</td>
+      <td className="p-3 font-medium">{getEngineDisplayName(component)}</td>
       <td className="p-3">{component.componentType}</td>
       <td className="p-3">
         <Badge variant="secondary">{component.status}</Badge>

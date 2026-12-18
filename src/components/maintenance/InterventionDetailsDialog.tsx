@@ -1,3 +1,5 @@
+import { getEngineDisplayName, getEngineComponentRank } from '@/utils/engineComponentOrder';
+import { useBoatEngines } from '@/hooks/useBoatEngines';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,6 +67,9 @@ export const InterventionDetailsDialog = ({
     },
     enabled: isOpen && !!interventionId
   });
+
+  const { data: engines = [] } = useBoatEngines(isOpen ? intervention?.boat_id : undefined);
+  const sideName = (rank: number) => getEngineDisplayName(engines.find(engine => getEngineComponentRank(engine.component_type) === rank) || { component_type: rank === 0 ? 'Moteur bâbord' : 'Moteur tribord' });
 
   if (!isOpen) return null;
 
@@ -201,14 +206,14 @@ export const InterventionDetailsDialog = ({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {intervention.engine_hours_end_starboard && (
+                  {intervention.engine_hours_end_port && (
                     <div className="border rounded-lg p-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium">Moteur Tribord</p>
+                          <p className="font-medium">{sideName(0)}</p>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                            <span>Début: {intervention.engine_hours_start_starboard || 'N/A'}h</span>
-                            <span>Fin: {intervention.engine_hours_end_starboard}h</span>
+                            <span>Début: {intervention.engine_hours_start_port || 'N/A'}h</span>
+                            <span>Fin: {intervention.engine_hours_end_port}h</span>
                           </div>
                         </div>
                         {intervention.is_oil_change && (
@@ -219,15 +224,15 @@ export const InterventionDetailsDialog = ({
                       </div>
                     </div>
                   )}
-                  
-                  {intervention.engine_hours_end_port && (
+
+                  {intervention.engine_hours_end_starboard && (
                     <div className="border rounded-lg p-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium">Moteur Bâbord</p>
+                          <p className="font-medium">{sideName(1)}</p>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                            <span>Début: {intervention.engine_hours_start_port || 'N/A'}h</span>
-                            <span>Fin: {intervention.engine_hours_end_port}h</span>
+                            <span>Début: {intervention.engine_hours_start_starboard || 'N/A'}h</span>
+                            <span>Fin: {intervention.engine_hours_end_starboard}h</span>
                           </div>
                         </div>
                         {intervention.is_oil_change && (

@@ -1,3 +1,4 @@
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -99,7 +100,7 @@ export function EngineHoursInputSection({
                   htmlFor={`engine-hours-${engine.id}`}
                   className="text-sm font-medium"
                 >
-                  {engine.component_name}
+                  {getEngineDisplayName(engine)}
                 </Label>
                 <div className="relative">
                   <Input

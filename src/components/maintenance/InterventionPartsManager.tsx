@@ -1,3 +1,4 @@
+import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React, { useState, useCallback } from 'react';
 import { findStockItemByCode, isAcceptableScanCode } from '@/lib/stockCodeMatch';
 import { useQuery } from '@tanstack/react-query';
@@ -103,7 +104,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
         .order('component_name');
 
       if (error) throw error;
-      return data;
+      return sortEngineComponents(data || []);
     },
     enabled: !!boatId
   });
@@ -570,7 +571,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
                               <SelectItem value="none">Aucun composant</SelectItem>
                              {boatComponents.map((component) => (
                                <SelectItem key={component.id} value={component.id}>
-                                 {component.component_name} ({component.component_type})
+                                 {getEngineDisplayName(component)}
                                </SelectItem>
                              ))}
                            </SelectContent>
