@@ -84,6 +84,17 @@ export const BoatDashboard = ({ boatId, boatName }: BoatDashboardProps) => {
   const maintenanceCompletion = stats?.totalComponents ? 
     ((stats.operationalComponents / stats.totalComponents) * 100) : 0;
 
+  // Reserve each position independently of the order returned by the query.
+  const engineSlots = { port: [], starboard: [], generator: [], other: [] };
+  stats?.engineComponents?.forEach((engine) => {
+    const label = `${engine.component_type || ''} ${engine.component_name || ''}`
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (/generat|genset/.test(label)) engineSlots.generator.push(engine);
+    else if (/babord|\bport\b/.test(label)) engineSlots.port.push(engine);
+    else if (/tribord|starboard/.test(label)) engineSlots.starboard.push(engine);
+    else engineSlots.other.push(engine);
+  });
+
   return (
     <div className="grid gap-6">
       {/* Key Metrics */}
@@ -211,10 +222,29 @@ export const BoatDashboard = ({ boatId, boatName }: BoatDashboardProps) => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              {stats.engineComponents.map((engine: any) => (
-                <EngineStatusCard key={engine.id} engine={engine} boatId={boatId} />
-              ))}
+            <div className="grid grid-cols-2 gap-4 items-start">
+              <div className="col-start-1 row-start-1 min-w-0 space-y-4" data-testid="engine-port-slot">
+                {engineSlots.port.map((engine) => (
+                  <EngineStatusCard key={engine.id} engine={engine} boatId={boatId} />
+                ))}
+              </div>
+              <div className="col-start-2 row-start-1 min-w-0 space-y-4" data-testid="engine-starboard-slot">
+                {engineSlots.starboard.map((engine) => (
+                  <EngineStatusCard key={engine.id} engine={engine} boatId={boatId} />
+                ))}
+              </div>
+              <div className="col-start-1 row-start-2 min-w-0 space-y-4" data-testid="engine-generator-slot">
+                {engineSlots.generator.map((engine) => (
+                  <EngineStatusCard key={engine.id} engine={engine} boatId={boatId} />
+                ))}
+              </div>
+              {engineSlots.other.length > 0 && (
+                <div className="col-span-2 row-start-3 grid grid-cols-2 gap-4 min-w-0">
+                  {engineSlots.other.map((engine) => (
+                    <EngineStatusCard key={engine.id} engine={engine} boatId={boatId} />
+                  ))}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
