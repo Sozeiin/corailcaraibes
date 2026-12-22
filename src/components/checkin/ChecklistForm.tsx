@@ -26,6 +26,7 @@ import { ChecklistReviewStep } from './ChecklistReviewStep';
 import { SignatureStep } from './SignatureStep';
 import { EmailStep } from './EmailStep';
 import { useCreateIntervention } from '@/hooks/useCreateIntervention';
+import { getInterventionProblemItems } from '@/utils/checklistInterventions';
 import { useBoatEngines } from '@/hooks/useBoatEngines';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -678,11 +679,11 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
         // Ne pas throw pour ne pas bloquer le reste
       }
 
-      // Check for problems and create intervention if needed
-      const problemItems = checklistItems.filter(item => item.status === 'needs_repair');
+      // Interventions automatiques : uniquement à la validation d'un check-out (1 point négatif = 1 ordre)
+      const problemItems = getInterventionProblemItems(type, checklistItems);
       if (problemItems.length > 0) {
         try {
-          const typeLabel = type === 'checkin' ? 'check-in' : 'check-out';
+          const typeLabel = 'check-out';
           const checkDate = getLocalDateString(user?.timezone);
           const results = await Promise.allSettled(problemItems.map(item => {
             const category = (item as any).category ? ` (${(item as any).category})` : '';
