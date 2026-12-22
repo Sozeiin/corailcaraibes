@@ -371,6 +371,11 @@ export const BoatChecklistHistory = ({ boatId }: BoatChecklistHistoryProps) => {
                   ))}
                 </div>
               )}
+              {(!enginesWithDelta || enginesWithDelta.length === 0) && (
+                <div className="mb-4 rounded-lg border p-3 text-sm text-muted-foreground">
+                  Heures moteur : aucun relevé dédié. Ouvrez « Voir détails » pour consulter les commentaires historiques et les relevés disponibles.
+                </div>
+              )}
 
               {checklist.general_notes && (
                 <div className="mb-4">

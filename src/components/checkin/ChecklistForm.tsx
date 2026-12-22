@@ -30,6 +30,7 @@ import { useBoatEngines } from '@/hooks/useBoatEngines';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { getLocalDateString } from '@/lib/dateUtils';
+import { buildEngineHoursSnapshot } from '@/utils/checklistEngineHours';
 
 // Type pour les heures moteur
 export type EngineHoursState = Record<string, number | undefined>;
@@ -611,53 +612,41 @@ export const ChecklistForm = forwardRef<ChecklistFormRef, ChecklistFormProps>(
         checklistType: type,
         customerName: rentalData?.customerName || rental?.customer_name || null,
         rentalId: rental?.id || rentalData?.id || null,
+        engineHoursSnapshot: buildEngineHoursSnapshot(engineHoursRef.current, engines || []),
       };
 
       const checklist = await createChecklistMutation.mutateAsync(checklistData);
       console.log('✅ [CHECKLIST] Checklist créée:', checklist.id);
 
       // Update engine hours in boat_components
-      const engineHoursEntries = Object.entries(engineHours).filter(([_, hours]) => hours !== undefined && hours > 0);
+      const engineHoursEntries = checklistData.engineHoursSnapshot.map(e => [e.component_id, e.hours] as const);
       if (engineHoursEntries.length > 0) {
+        let failedUpdates = 0;
         console.log('⚙️ [CHECKLIST] Mise à jour heures moteur:', engineHoursEntries);
         for (const [componentId, hours] of engineHoursEntries) {
           try {
-            await supabase
+            const { data: updatedEngine, error: engineError } = await supabase
               .from('boat_components')
               .update({ 
                 current_engine_hours: hours, 
                 updated_at: new Date().toISOString() 
               })
-              .eq('id', componentId);
+              .eq('id', componentId)
+              .eq('boat_id', boat.id)
+              .select('id')
+              .single();
+            if (engineError || !updatedEngine) throw engineError || new Error('Mise à jour moteur refusée');
             console.log(`✅ [CHECKLIST] Heures moteur mises à jour pour ${componentId}: ${hours}h`);
           } catch (engineError) {
+            failedUpdates++;
             console.error(`❌ [CHECKLIST] Erreur mise à jour heures moteur ${componentId}:`, engineError);
           }
         }
 
-        // Save engine hours snapshot to the checklist
-        const snapshot = engineHoursEntries.map(([componentId, hours]) => {
-          const engine = engines?.find(e => e.id === componentId);
-          return {
-            component_id: componentId,
-            component_name: engine?.component_name || 'Moteur',
-            component_type: engine?.component_type || '',
-            hours: hours,
-          };
-        });
-        try {
-          await supabase
-            .from('boat_checklists')
-            .update({ engine_hours_snapshot: snapshot } as any)
-            .eq('id', checklist.id);
-          console.log('✅ [CHECKLIST] Engine hours snapshot saved:', snapshot);
-        } catch (snapshotError) {
-          console.error('❌ [CHECKLIST] Error saving engine hours snapshot:', snapshotError);
-        }
-
         toast({
-          title: 'Heures moteur mises à jour',
-          description: `${engineHoursEntries.length} moteur(s) mis à jour automatiquement.`,
+          title: failedUpdates ? 'Relevés conservés, mise à jour du bateau incomplète' : 'Heures moteur mises à jour',
+          description: failedUpdates ? `Les heures sont enregistrées dans la fiche. ${failedUpdates} équipement(s) n’ont pas pu être mis à jour dans États des moteurs ; prévenez le chef de base.` : `${engineHoursEntries.length} moteur(s) mis à jour automatiquement.`,
+          variant: failedUpdates ? 'destructive' : 'default',
         });
       }
 

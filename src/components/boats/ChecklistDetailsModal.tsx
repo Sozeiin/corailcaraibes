@@ -1,4 +1,5 @@
-import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
+import { getEngineDisplayName } from '@/utils/engineComponentOrder';
+import { buildChecklistEngineReadings } from '@/utils/checklistEngineHours';
 import { useBoatEngines } from '@/hooks/useBoatEngines';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -102,6 +103,8 @@ export const ChecklistDetailsModal = ({
   });
 
   const { data: currentEngines = [] } = useBoatEngines(isOpen ? checklist?.boat_id : undefined);
+  const engineReadings = buildChecklistEngineReadings(checklist?.engine_hours_snapshot, currentEngines,
+    (checklist?.boat_checklist_items || []).filter(item => /heure|engine hour/i.test(item.checklist_items?.name || '')).map(item => item.notes || ''));
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -236,7 +239,6 @@ export const ChecklistDetailsModal = ({
             </Card>
 
             {/* Heures moteur */}
-            {checklist.engine_hours_snapshot && Array.isArray(checklist.engine_hours_snapshot) && (checklist.engine_hours_snapshot as any[]).length > 0 && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
@@ -246,15 +248,17 @@ export const ChecklistDetailsModal = ({
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    {sortEngineComponents(checklist.engine_hours_snapshot as any[], currentEngines).map((engine: any) => {
+                    {engineReadings.length === 0 && <p className="text-sm text-muted-foreground">Non renseigné</p>}
+                    {engineReadings.map((engine) => {
                       const checkinEng = checklist.checkinSnapshot?.find(
                         (e: any) => e.component_id === engine.component_id
                       );
-                      const delta = checkinEng ? engine.hours - checkinEng.hours : null;
+                      const delta = engine.source === 'snapshot' && checkinEng && typeof checkinEng.hours === 'number' ? engine.hours - checkinEng.hours : null;
                       return (
                         <div key={engine.component_id} className="flex flex-col items-center p-3 rounded-lg border">
                           <span className="text-xs text-muted-foreground">{getEngineDisplayName(engine, currentEngines)}</span>
-                          <span className="text-lg font-bold">{engine.hours}h</span>
+                          <span className="text-lg font-bold">{engine.hours !== null ? `${engine.hours}h` : engine.source === 'unreadable' ? 'Relevé illisible' : 'Non renseigné'}</span>
+                          {engine.source === 'comment' && <span className="text-xs text-muted-foreground">Repris du commentaire historique</span>}
                           {delta != null && delta > 0 && (
                             <span className="text-sm font-bold text-green-600">(+{delta}h)</span>
                           )}
@@ -264,7 +268,6 @@ export const ChecklistDetailsModal = ({
                   </div>
                 </CardContent>
               </Card>
-            )}
 
             {/* Détail par catégorie */}
             <div className="space-y-4">

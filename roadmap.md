@@ -27,3 +27,10 @@
 # Noms des moteurs
 - [x] Partager les noms configurés avec le côté explicite et l’ordre bâbord, tribord, génératrice.
 - [x] Vérifier les noms personnalisés, les historiques et la finalisation de maintenance avec des données simulées ; 29 tests réussis.
+
+# Relevés moteur des checks
+- [x] Conserver le cadre et identifier les absences ou relevés illisibles.
+- [x] Sauvegarder les heures avec la fiche et contrôler la mise à jour du bateau.
+- [x] Reprendre les commentaires explicites à l’affichage, sans modifier les heures historiques.
+- [x] Tester les règles et les écrans avec données simulées : 29 tests, 4 affichages et sauvegardes acceptée/refusée.
+- [ ] Vérifier sur un compte réel : connexion de test indisponible sur ce Supabase externe.

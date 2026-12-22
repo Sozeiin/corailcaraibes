@@ -44,6 +44,7 @@ export interface ChecklistData {
   checklistType?: 'checkin' | 'checkout' | 'maintenance';
   customerName?: string;
   rentalId?: string;
+  engineHoursSnapshot?: Array<{ component_id: string; component_name: string; component_type: string; hours: number }>;
 }
 
 export function useChecklistItems() {
@@ -97,6 +98,7 @@ export function useCreateChecklist() {
             checklist_type: checklistData.checklistType || null,
             customer_name: checklistData.customerName || null,
             rental_id: checklistData.rentalId || null,
+            engine_hours_snapshot: checklistData.engineHoursSnapshot || [],
           },
         ])
         .select()
