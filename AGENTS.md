@@ -15,3 +15,4 @@
 - Scanner stock changes go through `adjust_catalog_stock` (base-scoped, idempotent per movement id, stock and history in one transaction).
 - Check-in/check-out drafts are never auto-deleted and never overwritten by an empty form (`isEmpty` option of useFormPersistence); restore reads checklist items through a ref so a reload can't lose entries.
 - Date-only values (`YYYY-MM-DD`) are written with `toDateOnlyString`/`getLocalDateString` and read with `parseDateOnly`/`formatDateSafe` from `src/lib/dateUtils.ts`; never `toISOString().split` or `new Date("YYYY-MM-DD")`, which shift the day across time zones.
+- Base scoping goes through `src/lib/baseScope.ts` (`scopedBaseId`, `isBaseScopeReady`); Direction has an empty `user.baseId`, so writes take the base of the boat/item or `useWorkingBase()` — a raw `.eq('base_id', user.baseId)` breaks for Direction.
