@@ -99,7 +99,7 @@ export function useCreateStockMovement() {
           sku: movement.sku,
           qty: -Math.abs(movement.qty), // Toujours négatif pour une sortie
           movement_type: 'outbound_distribution',
-          base_id: user?.baseId,
+          base_id: user?.baseId || null,
           actor: user?.id,
           notes: movement.supplier_id ? 
             `Sortie vers fournisseur:${movement.supplier_id}. ${movement.notes || ''}`.trim() : 

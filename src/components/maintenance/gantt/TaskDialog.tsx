@@ -1,3 +1,4 @@
+import { useWorkingBase } from '@/hooks/useWorkingBase';
 import { getLocalDateString, parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -47,6 +48,7 @@ interface TaskDialogProps {
 export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }: TaskDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { baseId: workingBaseId } = useWorkingBase();
   const queryClient = useQueryClient();
   const [isCreating, setIsCreating] = useState(false);
   
@@ -70,7 +72,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
       return;
     }
 
-    if (!user?.baseId) {
+    if (!user || !workingBaseId) {
       toast({
         title: "Erreur",
         description: "Base non définie",
@@ -81,7 +83,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
 
     console.log('🔧 Creating task with data:', {
       formData,
-      userBaseId: user?.baseId,
+      userBaseId: workingBaseId,
       userId: user?.id
     });
 
@@ -97,7 +99,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
           status: 'scheduled',
           scheduled_date: formData.scheduled_date,
           scheduled_time: formData.scheduled_time,
-          base_id: user.baseId,
+          base_id: workingBaseId,
           created_by: user.id
         })
         .select();
@@ -253,7 +255,7 @@ export function TaskDialog({ task, isOpen, onClose, technicians, onTaskCreated }
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={onClose}>Annuler</Button>
-              <Button onClick={handleCreateTask} disabled={isCreating || !user?.baseId}>
+              <Button onClick={handleCreateTask} disabled={isCreating || !workingBaseId}>
                 {isCreating ? 'Création...' : 'Créer la tâche'}
               </Button>
             </div>

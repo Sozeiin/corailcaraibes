@@ -1,3 +1,4 @@
+import { isAllBasesRole } from '@/lib/baseScope';
 import { parseDateOnly } from '@/lib/dateUtils';
 import React, { useState } from 'react';
 import { useOfflineData } from '@/lib/hooks/useOfflineData';
@@ -71,7 +72,7 @@ export default function ShipmentPreparations() {
 
   // Compter les expéditions à recevoir
   const pendingReceptionsCount = preparations.filter(
-    (prep) => prep.status === 'shipped' && prep.destination_base_id === user?.baseId
+    (prep) => prep.status === 'shipped' && (isAllBasesRole(user?.role) || prep.destination_base_id === user?.baseId)
   ).length;
 
   // Filtrer les préparations
@@ -79,7 +80,7 @@ export default function ShipmentPreparations() {
     const matchesSearch = prep.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          prep.reference.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || prep.status === statusFilter;
-    const matchesReception = !showPendingReceptions || (prep.status === 'shipped' && prep.destination_base_id === user?.baseId);
+    const matchesReception = !showPendingReceptions || (prep.status === 'shipped' && (isAllBasesRole(user?.role) || prep.destination_base_id === user?.baseId));
     return matchesSearch && matchesStatus && matchesReception;
   });
 

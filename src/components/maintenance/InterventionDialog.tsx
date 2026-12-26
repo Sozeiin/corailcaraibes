@@ -1,3 +1,4 @@
+import { isAllBasesRole } from '@/lib/baseScope';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -78,7 +79,25 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
     },
   });
 
-  const selectedBaseId = form.watch('baseId') || user?.baseId;
+  const { data: boats = [], isLoading: boatsLoading } = useQuery({
+    queryKey: ['boats', 'intervention-dialog'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('boats')
+        .select('*')
+        .order('name');
+
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  // Direction (sans base de rattachement) : l'intervention suit la base du bateau choisi
+  const watchedBoatId = form.watch('boatId');
+  const boatBaseId: string = isAllBasesRole(user?.role)
+    ? (boats as any[]).find((b) => b.id === watchedBoatId)?.base_id || ''
+    : '';
+  const selectedBaseId = boatBaseId || form.watch('baseId') || user?.baseId;
   const { data: requiresApproval = false } = useQuery({
     queryKey: ['intervention-parts-approval-required', user?.id, selectedBaseId],
     enabled: !!user?.id && !!selectedBaseId,
@@ -131,18 +150,6 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
     };
   }, [isOpen, registerForm, unregisterForm]);
 
-  const { data: boats = [], isLoading: boatsLoading } = useQuery({
-    queryKey: ['boats'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('boats')
-        .select('*')
-        .order('name');
-
-      if (error) throw error;
-      return data;
-    }
-  });
 
   const { data: technicians = [], isLoading: techniciansLoading } = useQuery({
     queryKey: ['technicians', user?.role, user?.baseId],
@@ -280,7 +287,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         status: data.status as 'scheduled' | 'in_progress' | 'completed' | 'cancelled',
         scheduled_date: data.scheduledDate,
         completed_date: data.status === 'completed' ? getLocalDateString(user?.timezone) : null,
-        base_id: data.baseId || null,
+        base_id: boatBaseId || data.baseId || null,
         intervention_type: data.interventionType
       };
 

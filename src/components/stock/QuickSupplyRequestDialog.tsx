@@ -48,7 +48,7 @@ export function QuickSupplyRequestDialog({ item, isOpen, onClose }: QuickSupplyR
         urgency_level: urgency,
         boat_id: null,
         photo_url: photoUrl || null,
-        base_id: user?.baseId,
+        base_id: (item as any).baseId || user?.baseId,
         requested_by: user?.id,
         stock_item_id: item.id,
       };

@@ -166,6 +166,11 @@ export function StockImportDialog({ isOpen, onClose }: StockImportDialogProps) {
             }
           }
 
+          if (!baseId) {
+            errors.push({ row: i + 2, message: 'Base non précisée : renseignez la colonne « base » pour cet article.' });
+            continue;
+          }
+
           // Gérer le fournisseur si spécifié
           let supplierId = null;
           if (item.supplier && baseId) {

@@ -1,3 +1,4 @@
+import { isAllBasesRole } from '@/lib/baseScope';
 import React, { useState, useCallback } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function ShipmentScanner({ boxId, onItemScanned }: ShipmentScannerProps) 
       }
 
       // Vérifier si l'article est dans la même base que l'utilisateur
-      if (stockItem.baseId !== user?.baseId) {
+      if (!isAllBasesRole(user?.role) && stockItem.baseId !== user?.baseId) {
         toast({
           title: 'Article non disponible',
           description: 'Cet article n\'appartient pas à votre base.',
@@ -127,7 +128,7 @@ export function ShipmentScanner({ boxId, onItemScanned }: ShipmentScannerProps) 
           qty: -1,
           notes: `Expédition - Carton scanné`,
           actor: user?.id,
-          base_id: user?.baseId
+          base_id: stockItem.baseId || user?.baseId
         });
 
       if (movementError) {

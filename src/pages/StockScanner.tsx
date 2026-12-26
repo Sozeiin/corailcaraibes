@@ -1,3 +1,4 @@
+import { useWorkingBase } from '@/hooks/useWorkingBase';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,9 +24,10 @@ export default function StockScannerPage() {
     },
   });
 
+  const { baseId: workingBaseId } = useWorkingBase();
   useEffect(() => {
-    if (!selectedBaseId && user?.baseId) setSelectedBaseId(user.baseId);
-  }, [user?.baseId, selectedBaseId]);
+    if (!selectedBaseId && workingBaseId) setSelectedBaseId(workingBaseId);
+  }, [workingBaseId, selectedBaseId]);
 
   // Technicians and base managers always work on their own base.
   const activeBaseId = canChooseBase ? selectedBaseId : user?.baseId || '';

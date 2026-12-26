@@ -287,7 +287,7 @@ export function BoatPreventiveMaintenanceDialog({ isOpen, onClose, boat }: BoatP
           scheduledDate: getLocalDateString(),
           completedDate: '',
           tasks: [],
-          baseId: user?.baseId || '',
+          baseId: (boat as any).baseId || (boat as any).base_id || user?.baseId || '',
           createdAt: new Date().toISOString()
         } : undefined}
       />

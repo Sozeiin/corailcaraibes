@@ -12,6 +12,7 @@ interface User {
   email: string;
   name: string;
   role: 'direction' | 'chef_base' | 'technicien' | 'administratif';
+  /** Base de rattachement ; chaîne vide pour la Direction, qui voit toutes les bases. */
   baseId: string;
   timezone: string;
   createdAt: string;
@@ -151,8 +152,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       
       if (profile) {
-        const baseId = profile.base_id || DEFAULT_BASE_ID;
-        if (!profile.base_id) {
+        // La Direction voit toutes les bases : elle n'est rattachée à aucune,
+        // quelle que soit la valeur encore enregistrée sur son profil.
+        const isDirection = profile.role === 'direction';
+        const baseId = isDirection ? '' : profile.base_id || DEFAULT_BASE_ID;
+        if (!isDirection && !profile.base_id) {
           await supabase
             .from('profiles')
             .update({ base_id: baseId })
@@ -162,12 +166,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Récupère le fuseau de la base de l'utilisateur
         let timezone = 'America/Martinique';
         try {
-          const { data: baseRow } = await supabase
-            .from('bases')
-            .select('timezone')
-            .eq('id', baseId)
-            .maybeSingle();
-          if (baseRow?.timezone) timezone = baseRow.timezone;
+          if (baseId) {
+            const { data: baseRow } = await supabase
+              .from('bases')
+              .select('timezone')
+              .eq('id', baseId)
+              .maybeSingle();
+            if (baseRow?.timezone) timezone = baseRow.timezone;
+          }
         } catch (err) {
           console.warn('Could not fetch base timezone, falling back:', err);
         }

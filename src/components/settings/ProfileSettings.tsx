@@ -212,8 +212,10 @@ export function ProfileSettings() {
                     </Badge>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">ID Base:</span>
-                    <span className="font-mono text-xs">{user?.baseId}</span>
+                    <span className="text-muted-foreground">Base:</span>
+                    {user?.role === 'direction'
+                      ? <span>Toutes les bases</span>
+                      : <span className="font-mono text-xs">{user?.baseId}</span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Membre depuis:</span>

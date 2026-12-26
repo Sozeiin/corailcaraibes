@@ -62,11 +62,11 @@ export function BoatPreparationManager() {
 
   // Fetch boats
   const { data: boats = [] } = useQuery({
-    queryKey: ['boats'],
+    queryKey: ['boats', 'preparation-manager', user?.role, user?.baseId],
     queryFn: async () => {
       let query = supabase
         .from('boats')
-        .select('id, name, model, status');
+        .select('id, name, model, status, base_id');
       
       // Filter by base_id for non-direction roles
       if (user?.role !== 'direction') {
@@ -120,7 +120,7 @@ export function BoatPreparationManager() {
           title: `${templateName || 'Préparation'} ${boatName}`,
           description: data.notes,
           boat_id: data.boat_id,
-          base_id: user?.baseId,
+          base_id: (boats as any[]).find(b => b.id === data.boat_id)?.base_id || user?.baseId,
           status: 'planned',
           priority: 'medium',
           color_code: '#10b981',

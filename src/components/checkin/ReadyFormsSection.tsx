@@ -1,3 +1,4 @@
+import { isBaseScopeReady, scopedBaseId } from "@/lib/baseScope";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,15 +38,17 @@ export function ReadyFormsSection() {
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ["ready-checkin-forms", user?.baseId],
+    queryKey: ["ready-checkin-forms", user?.role, user?.baseId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Direction : fiches prêtes de toutes les bases
+      let query = supabase
         .from("administrative_checkin_forms")
         .select("*")
         .eq("status", "ready")
-        .gte("planned_end_date", new Date().toISOString())
-        .eq("base_id", user?.baseId)
-        .order("planned_start_date", { ascending: true });
+        .gte("planned_end_date", new Date().toISOString());
+      const baseId = scopedBaseId(user);
+      if (baseId) query = query.eq("base_id", baseId);
+      const { data, error } = await query.order("planned_start_date", { ascending: true });
 
       if (error) throw error;
 
@@ -73,7 +76,7 @@ export function ReadyFormsSection() {
 
       return formsWithRelations as AdministrativeCheckinFormWithRelations[];
     },
-    enabled: !!user?.baseId,
+    enabled: isBaseScopeReady(user),
   });
 
   const handleStartCheckin = (form: AdministrativeCheckinFormWithRelations) => {

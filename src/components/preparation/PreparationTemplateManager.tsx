@@ -107,7 +107,7 @@ export function PreparationTemplateManager() {
           category: templateData.category,
           items: templateData.items as any,
           created_by: user?.id,
-          base_id: user?.baseId
+          base_id: user?.baseId || null
         })
         .select()
         .single();

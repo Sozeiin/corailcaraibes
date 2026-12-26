@@ -1,3 +1,4 @@
+import { useWorkingBase, WorkingBaseSelect } from '@/hooks/useWorkingBase';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
@@ -92,11 +93,13 @@ export function SupplyRequestDialog({ isOpen, onClose, onSuccess }: SupplyReques
     isOpen
   );
 
+  const { baseId: workingBaseId, canChoose: canChooseBase } = useWorkingBase();
+
   // Fetch boats for selection
   const { data: boats = [] } = useQuery({
     queryKey: ['boats-for-supply'],
     queryFn: async () => {
-      let query = supabase.from('boats').select('id, name').order('name');
+      let query = supabase.from('boats').select('id, name, base_id').order('name');
 
       if (user?.role !== 'direction') {
         query = query.eq('base_id', user?.baseId);
@@ -140,7 +143,8 @@ export function SupplyRequestDialog({ isOpen, onClose, onSuccess }: SupplyReques
         urgency_level: data.urgency_level,
         boat_id: data.boat_id === 'none' ? null : data.boat_id,
         photo_url: data.photo_url || null,
-        base_id: user?.baseId,
+        // Base du bateau concerné en priorité, sinon base du compte (ou base choisie par la Direction)
+        base_id: (boats as any[]).find((b) => b.id === data.boat_id)?.base_id || workingBaseId,
         requested_by: user?.id,
         stock_item_id: selectedStockItem?.id || null,
       };
@@ -322,6 +326,9 @@ export function SupplyRequestDialog({ isOpen, onClose, onSuccess }: SupplyReques
 
             {/* Boat Selection */}
             <div className="space-y-2">
+              {canChooseBase && (form.watch('boat_id') === 'none' || !form.watch('boat_id')) && (
+                <WorkingBaseSelect label="Base de la demande" className="mb-3" />
+              )}
               <Label htmlFor="boat_id">Bateau concerné (optionnel)</Label>
               <Select
                 value={form.watch('boat_id')}

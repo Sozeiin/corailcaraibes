@@ -1,3 +1,4 @@
+import { isBaseScopeReady } from '@/lib/baseScope';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
@@ -181,7 +182,7 @@ export function TechnicianCheckinInterface() {
       console.log('Boats with ready forms:', uniqueBoats);
       return uniqueBoats;
     },
-    enabled: !!user?.baseId && mode === 'checkin',
+    enabled: isBaseScopeReady(user) && mode === 'checkin',
   });
 
   // Fetch boats with active rentals OR rented status (Check-out mode)
@@ -189,7 +190,7 @@ export function TechnicianCheckinInterface() {
     queryKey: ['boats-with-active-rentals', user?.baseId, user?.role],
     queryFn: async () => {
       // La direction voit les bateaux de toutes les bases
-      let allBaseIds: string[] = [user!.baseId];
+      let allBaseIds: string[] = user?.baseId ? [user.baseId] : [];
       if (user?.role === 'direction') {
         const { data: bases } = await supabase.from('bases').select('id');
         allBaseIds = (bases || []).map((b) => b.id);
@@ -221,7 +222,8 @@ export function TechnicianCheckinInterface() {
       if (rentedError) throw rentedError;
 
       // Get boats shared with this base (ONE WAY boats)
-      const { data: sharedBoats, error: sharedError } = await supabase
+      // Sans base de rattachement (Direction), tous les bateaux sont déjà couverts ci-dessus
+      const { data: sharedBoats, error: sharedError } = !user?.baseId ? { data: [] as any[], error: null } : await supabase
         .from('boat_sharing')
         .select(`
           boat_id,
@@ -253,7 +255,7 @@ export function TechnicianCheckinInterface() {
       
       return (uniqueBoats || []).sort((a: any, b: any) => a.name.localeCompare(b.name));
     },
-    enabled: !!user?.baseId && mode === 'checkout',
+    enabled: isBaseScopeReady(user) && mode === 'checkout',
   });
 
   // Liste des bateaux selon le mode
@@ -293,7 +295,7 @@ export function TechnicianCheckinInterface() {
 
       return formsWithRelations as AdministrativeCheckinFormWithRelations[];
     },
-    enabled: !!selectedBoatId && !!user?.baseId && mode === 'checkin',
+    enabled: !!selectedBoatId && isBaseScopeReady(user) && mode === 'checkin',
   });
 
   // Fetch active rentals for selected boat (Check-out mode)
@@ -312,7 +314,7 @@ export function TechnicianCheckinInterface() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!selectedBoatId && !!user?.baseId && mode === 'checkout',
+    enabled: !!selectedBoatId && isBaseScopeReady(user) && mode === 'checkout',
   });
 
   const handleStartCheckin = (form: AdministrativeCheckinFormWithRelations) => {

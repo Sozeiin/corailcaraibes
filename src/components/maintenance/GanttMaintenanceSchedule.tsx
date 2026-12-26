@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { useWorkingBase, WorkingBaseSelect } from '@/hooks/useWorkingBase';
 import { format, addDays, startOfWeek, addHours, isToday, isSameDay, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Plus, Clock, User, Ship, ChevronLeft, ChevronRight, Calendar, Wrench, Zap, Droplets, Cog, AlertTriangle, ChevronDown, ChevronUp, CloudRain, RefreshCw, Cloud, Sun } from 'lucide-react';
@@ -164,6 +165,8 @@ export function GanttMaintenanceSchedule() {
   const {
     user
   } = useAuth();
+  // Direction : base choisie à l'écran ; autres rôles : base du compte
+  const { baseId: workingBaseId } = useWorkingBase();
   const {
     toast
   } = useToast();
@@ -222,16 +225,16 @@ export function GanttMaintenanceSchedule() {
   const {
     data: technicians = []
   } = useQuery({
-    queryKey: ['technicians', user?.baseId],
+    queryKey: ['technicians', workingBaseId],
     queryFn: async () => {
       const {
         data,
         error
-      } = await supabase.from('profiles').select('id, name, role, base_id').eq('role', 'technicien').eq('base_id', user?.baseId);
+      } = await supabase.from('profiles').select('id, name, role, base_id').eq('role', 'technicien').eq('base_id', workingBaseId);
       if (error) throw error;
       return data as Technician[];
     },
-    enabled: !!user?.baseId
+    enabled: !!workingBaseId
   });
 
   // Fetch all planning activities (interventions + preparations)
@@ -240,7 +243,7 @@ export function GanttMaintenanceSchedule() {
     isLoading: interventionsLoading,
     error: interventionsError
   } = useQuery({
-    queryKey: ['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, user?.baseId],
+    queryKey: ['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, workingBaseId],
     queryFn: async () => {
       if (!user) {
         console.log('No user available');
@@ -252,23 +255,23 @@ export function GanttMaintenanceSchedule() {
       const weekActivitiesPromise = supabase.from('planning_activities').select(`
           *,
           boats(id, name, model)
-        `).gte('scheduled_start::date', weekDays[0]?.dateString).lte('scheduled_start::date', weekDays[6]?.dateString).eq('base_id', user?.baseId).order('scheduled_start');
+        `).gte('scheduled_start::date', weekDays[0]?.dateString).lte('scheduled_start::date', weekDays[6]?.dateString).eq('base_id', workingBaseId).order('scheduled_start');
 
       // Fetch all unassigned planning activities (for tasks panel)
       const unassignedActivitiesPromise = supabase.from('planning_activities').select(`
           *,
           boats(id, name, model)
-        `).is('technician_id', null).eq('base_id', user?.baseId).order('scheduled_start');
+        `).is('technician_id', null).eq('base_id', workingBaseId).order('scheduled_start');
 
       // Also fetch traditional interventions for backward compatibility
       const weekInterventionsPromise = supabase.from('interventions').select(`
           *,
           boats(id, name, model)
-        `).gte('scheduled_date', weekDays[0]?.dateString).lte('scheduled_date', weekDays[6]?.dateString).eq('base_id', user?.baseId).order('scheduled_date');
+        `).gte('scheduled_date', weekDays[0]?.dateString).lte('scheduled_date', weekDays[6]?.dateString).eq('base_id', workingBaseId).order('scheduled_date');
       const unassignedInterventionsPromise = supabase.from('interventions').select(`
           *,
           boats(id, name, model)
-        `).is('technician_id', null).eq('base_id', user?.baseId).order('scheduled_date');
+        `).is('technician_id', null).eq('base_id', workingBaseId).order('scheduled_date');
       const [weekActivitiesResult, unassignedActivitiesResult, weekInterventionsResult, unassignedInterventionsResult] = await Promise.all([weekActivitiesPromise, unassignedActivitiesPromise, weekInterventionsPromise, unassignedInterventionsPromise]);
       if (weekActivitiesResult.error) {
         console.error('Error fetching week activities:', weekActivitiesResult.error);
@@ -335,7 +338,7 @@ export function GanttMaintenanceSchedule() {
       console.log('Fetched combined activities and interventions:', combinedData);
       return combinedData as Intervention[];
     },
-    enabled: !!user?.baseId && weekDays.length > 0
+    enabled: !!workingBaseId && weekDays.length > 0
   });
 
   // Fetch weather evaluations for interventions
@@ -503,10 +506,10 @@ export function GanttMaintenanceSchedule() {
       });
 
       // Snapshot the previous value
-      const previousData = queryClient.getQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, user?.baseId]);
+      const previousData = queryClient.getQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, workingBaseId]);
 
       // Optimistically update the local cache
-      queryClient.setQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, user?.baseId], (old: Intervention[] = []) => {
+      queryClient.setQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, workingBaseId], (old: Intervention[] = []) => {
         return old.map(intervention => intervention.id === id ? {
           ...intervention,
           ...updates
@@ -523,7 +526,7 @@ export function GanttMaintenanceSchedule() {
       console.log('✅ Mutation réussie, mise à jour directe du cache');
 
       // Mettre à jour directement le cache au lieu d'invalidateQueries
-      const queryKey = ['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, user?.baseId];
+      const queryKey = ['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, workingBaseId];
       queryClient.setQueryData(queryKey, (oldData: Intervention[] = []) => {
         console.log('🔄 Updating cache directly with:', data);
         return oldData.map(intervention => intervention.id === variables.id ? {
@@ -553,7 +556,7 @@ export function GanttMaintenanceSchedule() {
 
       // If we had previous data, roll back to it
       if (context?.previousData) {
-        queryClient.setQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, user?.baseId], context.previousData);
+        queryClient.setQueryData(['gantt-activities', weekDays[0]?.dateString, weekDays[6]?.dateString, workingBaseId], context.previousData);
       }
 
       // Reset drag state
@@ -1014,6 +1017,7 @@ export function GanttMaintenanceSchedule() {
           </div>
           
           <div className="flex items-center gap-2">
+            <WorkingBaseSelect />
             {/* Mobile panel toggle */}
             <Button variant="outline" size="sm" className="md:hidden rounded-xl shadow-sm" onClick={() => setShowUnassignedPanel(!showUnassignedPanel)}>
               {showUnassignedPanel ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}

@@ -390,7 +390,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
             sku: stockItem.reference || stockItem.name,
             qty: -1,
             movement_type: 'outbound_intervention',
-            base_id: user?.baseId || '',
+            base_id: stockBaseId || null,
             actor: user?.id || '',
             notes: `Sortie automatique pour intervention - Scanner`
           });

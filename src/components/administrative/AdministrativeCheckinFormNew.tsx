@@ -1,3 +1,4 @@
+import { isAllBasesRole, isBaseScopeReady, scopedBaseId } from '@/lib/baseScope';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,20 +39,25 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
   const [isOneWay, setIsOneWay] = useState(false);
   const [destinationBaseId, setDestinationBaseId] = useState<string>('');
+  // Direction : base de départ à choisir uniquement quand aucun bateau n'est suggéré
+  const [originBaseId, setOriginBaseId] = useState<string>('');
+  const seesAllBases = isAllBasesRole(user?.role);
 
   // Fetch all boats (not just available ones)
   const [boats, setBoats] = useState<any[]>([]);
   const [bases, setBases] = useState<any[]>([]);
   React.useEffect(() => {
     const fetchBoatsAndBases = async () => {
-      if (!user?.baseId) return;
+      if (!isBaseScopeReady(user)) return;
       
-      // Fetch boats
-      const { data: boatsData } = await supabase
+      // Fetch boats : toutes les bases pour la Direction, sinon la base du compte
+      let boatsQuery = supabase
         .from('boats')
-        .select('id, name, model, status')
-        .eq('base_id', user.baseId)
+        .select('id, name, model, status, base_id')
         .order('name');
+      const boatsBaseId = scopedBaseId(user);
+      if (boatsBaseId) boatsQuery = boatsQuery.eq('base_id', boatsBaseId);
+      const { data: boatsData } = await boatsQuery;
       
       if (boatsData) setBoats(boatsData);
 
@@ -74,12 +80,17 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
     };
 
     fetchBoatsAndBases();
-  }, [user?.baseId]);
+  }, [user?.baseId, user?.role]);
 
   const suggestedBoat = boats.find(b => b.id === suggestedBoatId);
   const actualBoatId = suggestedBoatId === 'none' ? null : suggestedBoatId;
 
-  const isFormValid = selectedCustomer && startDate && endDate;
+  // La fiche est rattachée à la base du bateau choisi, sinon à celle du compte
+  const formBaseId = suggestedBoat?.base_id || user?.baseId || originBaseId || '';
+  const baseName = (id?: string) => bases.find(b => b.id === id)?.name;
+
+  const isFormValid = selectedCustomer && startDate && endDate && formBaseId
+    && (!isOneWay || (destinationBaseId && destinationBaseId !== formBaseId));
 
   const handleSubmit = async () => {
     if (!isFormValid || !user) return;
@@ -92,7 +103,7 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
       const { error } = await supabase
         .from('administrative_checkin_forms')
         .insert([{
-          base_id: user.baseId,
+          base_id: formBaseId,
           customer_id: selectedCustomer.id,
           boat_id: canAssignNow ? actualBoatId : null,
           suggested_boat_id: actualBoatId,
@@ -130,6 +141,7 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
       setSpecialInstructions('');
       setIsOneWay(false);
       setDestinationBaseId('');
+      setOriginBaseId('');
 
       onFormCreated();
     } catch (error: any) {
@@ -216,7 +228,7 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
               {boats.map((boat) => (
                 <SelectItem key={boat.id} value={boat.id}>
                   <div className="flex items-center justify-between w-full gap-2">
-                    <span>{boat.name} - {boat.model}</span>
+                    <span>{boat.name} - {boat.model}{seesAllBases && baseName(boat.base_id) ? ` · ${baseName(boat.base_id)}` : ''}</span>
                     <Badge variant={boat.status === 'available' ? 'default' : 'secondary'} className="ml-2">
                       {boat.status}
                     </Badge>
@@ -242,6 +254,27 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
             </div>
           )}
         </div>
+
+        {seesAllBases && !suggestedBoat && (
+          <div className="space-y-2">
+            <Label htmlFor="origin_base">Base de départ *</Label>
+            <Select value={originBaseId} onValueChange={setOriginBaseId}>
+              <SelectTrigger id="origin_base">
+                <SelectValue placeholder="Sélectionner la base de départ" />
+              </SelectTrigger>
+              <SelectContent>
+                {bases.map((base) => (
+                  <SelectItem key={base.id} value={base.id}>
+                    {base.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-muted-foreground">
+              Sans bateau suggéré, indiquez la base qui prendra en charge cette fiche.
+            </p>
+          </div>
+        )}
 
         {/* Dates */}
         <div className="grid grid-cols-2 gap-4">
@@ -322,7 +355,7 @@ export function AdministrativeCheckinFormNew({ onFormCreated }: AdministrativeCh
                 </SelectTrigger>
                 <SelectContent>
                   {bases
-                    .filter(base => base.id !== user?.baseId)
+                    .filter(base => base.id !== formBaseId)
                     .map((base) => (
                       <SelectItem key={base.id} value={base.id}>
                         {base.name} - {base.location}

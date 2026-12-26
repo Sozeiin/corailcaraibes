@@ -1,3 +1,4 @@
+import { isBaseScopeReady, scopedBaseId } from '@/lib/baseScope';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,25 +43,27 @@ export function ClientFormsPool() {
   const canManage = user?.role === 'administratif' || user?.role === 'chef_base' || user?.role === 'direction';
 
   const { data: poolForms = [], refetch } = useQuery({
-    queryKey: ['client-forms-pool', user?.baseId],
+    queryKey: ['client-forms-pool', user?.role, user?.baseId],
     queryFn: async () => {
-      if (!user?.baseId) return [];
+      if (!isBaseScopeReady(user)) return [];
 
-      const { data, error } = await supabase
+      // Direction : fiches en attente de toutes les bases
+      let query = supabase
         .from('administrative_checkin_forms')
         .select(`
           *,
           customer:customers!fk_administrative_checkin_customer(first_name, last_name, email, phone, vip_status),
           suggested_boat:boats!suggested_boat_id(id, name, model, status)
         `)
-        .eq('base_id', user.baseId)
-        .or('is_boat_assigned.eq.false,and(is_boat_assigned.eq.true,status.eq.draft)')
-        .order('planned_start_date', { ascending: true });
+        .or('is_boat_assigned.eq.false,and(is_boat_assigned.eq.true,status.eq.draft)');
+      const baseId = scopedBaseId(user);
+      if (baseId) query = query.eq('base_id', baseId);
+      const { data, error } = await query.order('planned_start_date', { ascending: true });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!user?.baseId,
+    enabled: isBaseScopeReady(user),
   });
 
   const handleAssignBoat = async (formId: string, boatId: string) => {

@@ -1,3 +1,4 @@
+import { isAllBasesRole, isBaseScopeReady, scopedBaseId } from '@/lib/baseScope';
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -37,17 +38,17 @@ export function EditFormDialog({ form, open, onOpenChange, onSuccess }: EditForm
   const [specialInstructions, setSpecialInstructions] = useState(form.special_instructions || '');
 
   const { data: boats } = useQuery({
-    queryKey: ['boats', user?.baseId],
+    queryKey: ['boats', 'edit-form', user?.role, user?.baseId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('boats')
-        .select('*')
-        .eq('base_id', user?.baseId)
-        .order('name');
+      // Direction : bateaux de toutes les bases ; sinon la base du compte
+      let query = supabase.from('boats').select('*, base:bases(name)').order('name');
+      const baseId = scopedBaseId(user);
+      if (baseId) query = query.eq('base_id', baseId);
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.baseId,
+    enabled: isBaseScopeReady(user),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,9 +61,12 @@ export function EditFormDialog({ form, open, onOpenChange, onSuccess }: EditForm
     setLoading(true);
 
     try {
+      // La fiche suit la base du bateau choisi
+      const selectedBoat = boats?.find((b: any) => b.id === selectedBoatId);
       const { error } = await supabase
         .from('administrative_checkin_forms')
         .update({
+          ...(selectedBoat?.base_id ? { base_id: selectedBoat.base_id } : {}),
           customer_id: selectedCustomer.id,
           boat_id: selectedBoatId || null,
           suggested_boat_id: selectedBoatId || null,
@@ -113,7 +117,7 @@ export function EditFormDialog({ form, open, onOpenChange, onSuccess }: EditForm
               <SelectContent>
                 {boats?.map((boat) => (
                   <SelectItem key={boat.id} value={boat.id}>
-                    {boat.name} - {boat.model} ({boat.status})
+                    {boat.name} - {boat.model} ({boat.status}){isAllBasesRole(user?.role) && (boat as any).base?.name ? ` · ${(boat as any).base.name}` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>

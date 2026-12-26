@@ -39,6 +39,15 @@ export function OrderLinkDialog({
   const { data: potentialItems, isLoading } = useQuery({
     queryKey: ['potential-linkable-items', stockItemId, stockItemName],
     queryFn: async () => {
+      // Les demandes et commandes proposées sont celles de la base de l'article
+      const { data: itemRow } = await supabase
+        .from('stock_items')
+        .select('base_id')
+        .eq('id', stockItemId)
+        .maybeSingle();
+      const linkBaseId = itemRow?.base_id || user?.baseId;
+      if (!linkBaseId) return [];
+
       // Récupérer les demandes d'approvisionnement
       const { data: supplyRequests, error: supplyError } = await supabase
         .from('supply_requests')
@@ -50,7 +59,7 @@ export function OrderLinkDialog({
           item_name,
           supplier_name
         `)
-        .eq('base_id', user?.baseId)
+        .eq('base_id', linkBaseId)
         .eq('status', 'shipped')
         .order('created_at', { ascending: false })
         .limit(10);
@@ -67,7 +76,7 @@ export function OrderLinkDialog({
           created_at,
           suppliers!inner(name)
         `)
-        .eq('base_id', user?.baseId)
+        .eq('base_id', linkBaseId)
         .in('status', ['ordered', 'received', 'shipping_antilles'])
         .order('created_at', { ascending: false })
         .limit(10);

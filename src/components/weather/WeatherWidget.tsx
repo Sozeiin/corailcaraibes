@@ -132,7 +132,7 @@ const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       } catch (geoError) {
         console.error('WeatherWidget: Geolocation error:', geoError);
       }
-      const baseId = user?.baseId;
+      const baseId = user?.baseId || undefined;
       const expectedLocation = baseId && baseLocations[baseId] ? baseLocations[baseId] : baseLocations.default;
       setLocation(expectedLocation);
       await fetchWeather({

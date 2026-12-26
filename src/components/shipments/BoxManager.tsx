@@ -151,7 +151,7 @@ export function BoxManager({ preparationId, canAddBoxes, onUpdate }: BoxManagerP
       // Récupérer le stock actuel
       const { data: stockItem } = await supabase
         .from('stock_items')
-        .select('quantity')
+        .select('quantity, base_id')
         .eq('id', boxItem.stock_item_id)
         .single();
       
@@ -193,7 +193,7 @@ export function BoxManager({ preparationId, canAddBoxes, onUpdate }: BoxManagerP
         movement_type: 'outbound_distribution',
         qty: -quantityDiff,
         actor: user?.id,
-        base_id: user?.baseId,
+        base_id: stockItem.base_id || user?.baseId,
         notes: `Ajustement carton - ${quantityDiff > 0 ? '+' : ''}${quantityDiff}`
       });
       
@@ -231,7 +231,7 @@ export function BoxManager({ preparationId, canAddBoxes, onUpdate }: BoxManagerP
       // Récupérer le stock actuel
       const { data: stockItem } = await supabase
         .from('stock_items')
-        .select('quantity')
+        .select('quantity, base_id')
         .eq('id', boxItem.stock_item_id)
         .single();
       
@@ -254,7 +254,7 @@ export function BoxManager({ preparationId, canAddBoxes, onUpdate }: BoxManagerP
         movement_type: 'inbound_purchase',
         qty: boxItem.quantity,
         actor: user?.id,
-        base_id: user?.baseId,
+        base_id: stockItem.base_id || user?.baseId,
         notes: 'Retrait du carton'
       });
       

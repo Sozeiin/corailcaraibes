@@ -90,13 +90,20 @@ export function StockMovementDialog({
         return userNotes ? `${prefix}. ${userNotes}` : prefix;
       };
 
+      // Le mouvement est rattaché à la base de l'article, pas à celle du compte
+      const { data: itemRow } = await supabase
+        .from('stock_items')
+        .select('base_id')
+        .eq('id', stockItem.id)
+        .maybeSingle();
+
       const { error } = await supabase
         .from('stock_movements')
         .insert({
           sku: stockItem.id,
           qty: -Math.abs(removedQuantity), // Négatif pour une sortie
           movement_type: 'outbound_distribution',
-          base_id: user?.baseId,
+          base_id: itemRow?.base_id || user?.baseId,
           actor: user?.id,
           notes: buildNotesString(),
           ts: new Date().toISOString()
