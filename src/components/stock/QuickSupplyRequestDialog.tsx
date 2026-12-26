@@ -1,3 +1,4 @@
+import { isAllBasesRole } from '@/lib/baseScope';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -48,7 +49,8 @@ export function QuickSupplyRequestDialog({ item, isOpen, onClose }: QuickSupplyR
         urgency_level: urgency,
         boat_id: null,
         photo_url: photoUrl || null,
-        base_id: (item as any).baseId || user?.baseId,
+        // Seule la Direction demande pour la base de l'article ; les autres rôles pour leur base
+        base_id: isAllBasesRole(user?.role) ? (item as any).baseId : user?.baseId,
         requested_by: user?.id,
         stock_item_id: item.id,
       };

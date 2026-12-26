@@ -1,3 +1,4 @@
+import { useWorkingBase, WorkingBaseSelect } from '@/hooks/useWorkingBase';
 import { isAllBasesRole } from '@/lib/baseScope';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -97,7 +98,10 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
   const boatBaseId: string = isAllBasesRole(user?.role)
     ? (boats as any[]).find((b) => b.id === watchedBoatId)?.base_id || ''
     : '';
-  const selectedBaseId = boatBaseId || form.watch('baseId') || user?.baseId;
+  // Sans bateau, la Direction choisit la base de l'intervention (la base déjà enregistrée est conservée)
+  const { baseId: workingBaseId, canChoose: canChooseBase } = useWorkingBase();
+  const needsBaseChoice = canChooseBase && !boatBaseId && !form.watch('baseId');
+  const selectedBaseId = boatBaseId || form.watch('baseId') || user?.baseId || (canChooseBase ? workingBaseId : '');
   const { data: requiresApproval = false } = useQuery({
     queryKey: ['intervention-parts-approval-required', user?.id, selectedBaseId],
     enabled: !!user?.id && !!selectedBaseId,
@@ -267,6 +271,16 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         return;
       }
 
+      if (canChooseBase && !boatBaseId && !data.baseId && !workingBaseId) {
+        toast({
+          title: 'Base manquante',
+          description: "Choisissez un bateau ou la base de l'intervention.",
+          variant: 'destructive',
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       if (!requiresApproval && interventionParts.some(p => !p.id && p.stockItemId && p.availableQuantity !== undefined && p.quantity > p.availableQuantity)) {
         toast({
           title: "Stock insuffisant",
@@ -287,7 +301,7 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
         status: data.status as 'scheduled' | 'in_progress' | 'completed' | 'cancelled',
         scheduled_date: data.scheduledDate,
         completed_date: data.status === 'completed' ? getLocalDateString(user?.timezone) : null,
-        base_id: boatBaseId || data.baseId || null,
+        base_id: boatBaseId || data.baseId || (canChooseBase ? workingBaseId : '') || null,
         intervention_type: data.interventionType
       };
 
@@ -462,6 +476,9 @@ export function InterventionDialog({ isOpen, onClose, intervention, defaultBoatI
                         ))}
                       </SelectContent>
                     </Select>
+                    {needsBaseChoice && (
+                      <WorkingBaseSelect label="Base de l'intervention" className="pt-1" />
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
