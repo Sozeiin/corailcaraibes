@@ -1,6 +1,7 @@
 import { getEngineDisplayName, sortEngineComponents } from '@/utils/engineComponentOrder';
 import React, { useState, useCallback } from 'react';
-import { findStockItemByCode, isAcceptableScanCode } from '@/lib/stockCodeMatch';
+import { CODE_MATCH_REASON_LABELS, isAcceptableScanCode, matchStockItemsByCode, type CodeMatchCandidate } from '@/lib/stockCodeMatch';
+import { ScanMatchChoiceDialog } from '@/components/stock/ScanMatchChoiceDialog';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Minus, Package, Scan, QrCode } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +54,8 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
   const [stockSearchValue, setStockSearchValue] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState('🔍 Initialisation du scanner...');
+  // Articles to choose from when a scanned code does not identify a single one.
+  const [matchChoice, setMatchChoice] = useState<{ code: string; exact: boolean; candidates: CodeMatchCandidate<any>[] } | null>(null);
 
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
@@ -77,7 +80,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_items')
-        .select('id,name,reference,barcode,category,supplier_reference,brand,quantity,unit_price,stock_reservations(quantity,status,intervention_part_id)')
+        .select('id,name,reference,barcode,category,supplier_reference,brand,quantity,unit_price,product:stock_products(barcode),stock_reservations(quantity,status,intervention_part_id)')
         .eq('base_id', stockBaseId)
         .order('name');
 
@@ -85,7 +88,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
       return (
         data?.map(item => {
           const available = availablePartQuantity(item.quantity, item.stock_reservations || [], parts.flatMap(p => p.id ? [p.id] : []));
-          return { ...item, supplierReference: item.supplier_reference || undefined, available_quantity: available };
+          return { ...item, supplierReference: item.supplier_reference || undefined, catalogBarcode: (item as any).product?.barcode || undefined, available_quantity: available };
         }) || []
       ).filter(item => requiresApproval || item.available_quantity > 0);
     }
@@ -317,10 +320,24 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
   const processInterventionScan = async (code: string) => {
     console.log('🔍 Processing intervention scan:', code);
     const trimmedCode = code.trim();
-    
-    const stockItem = findStockItemByCode(stockItems, trimmedCode);
 
-    if (stockItem) {
+    // Only an article that is alone in carrying exactly this code is selected automatically.
+    const match = matchStockItemsByCode(stockItems, trimmedCode);
+    if (match.status === 'unique') {
+      await applyScannedStockItem(match.candidates[0].item, CODE_MATCH_REASON_LABELS[match.candidates[0].reason]);
+    } else if (match.status === 'ambiguous') {
+      setMatchChoice({ code: trimmedCode, exact: match.exact, candidates: match.candidates });
+    } else {
+      toast({
+        title: 'Article non trouvé',
+        description: `Aucun article trouvé pour le code: ${code}`,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const applyScannedStockItem = async (stockItem: any, matchLabel: string) => {
+    {
       // Vérifier si l'article n'est pas déjà dans la liste
       const existingPart = parts.find(part => part.stockItemId === stockItem.id);
       
@@ -340,7 +357,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
           
           toast({
             title: 'Quantité augmentée',
-            description: `${stockItem.name} - Quantité: ${existingPart.quantity + 1}`,
+            description: `${stockItem.name} (${matchLabel}) - Quantité: ${existingPart.quantity + 1}`,
           });
         } else {
           toast({
@@ -365,7 +382,7 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
         
         toast({
           title: 'Pièce scannée ajoutée',
-          description: `${stockItem.name} ajouté à l'intervention`,
+          description: `${stockItem.name} ajouté à l'intervention (${matchLabel})`,
         });
       }
 
@@ -411,12 +428,6 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
           variant: 'destructive'
         });
       }
-    } else {
-      toast({
-        title: 'Article non trouvé',
-        description: `Aucun article trouvé pour le code: ${code}`,
-        variant: 'destructive'
-      });
     }
   };
 
@@ -673,6 +684,20 @@ export function InterventionPartsManager({ parts, onPartsChange, disabled = fals
           </div>
         </DialogContent>
       </Dialog>
+
+      {matchChoice && (
+        <ScanMatchChoiceDialog
+          open
+          code={matchChoice.code}
+          exact={matchChoice.exact}
+          candidates={matchChoice.candidates}
+          onSelect={(candidate) => {
+            setMatchChoice(null);
+            void applyScannedStockItem(candidate.item, `${CODE_MATCH_REASON_LABELS[candidate.reason]}, choisi manuellement`);
+          }}
+          onClose={() => setMatchChoice(null)}
+        />
+      )}
     </Card>
   );
 }

@@ -27,6 +27,8 @@ import { StockMovementDialog } from './StockMovementDialog';
 import { ShipmentReceptionDialog } from '../shipments/ShipmentReceptionDialog';
 import { useCanCreateCatalogArticle } from '@/hooks/useCanCreateCatalogArticle';
 import { safeRemoveChild, safeRemoveById, safeRemoveBySelector } from '@/lib/domUtils';
+import { CODE_MATCH_REASON_LABELS, escapeLikePattern, isAcceptableScanCode, matchStockItemsByCode, type CodeMatchCandidate } from '@/lib/stockCodeMatch';
+import { ScanMatchChoiceDialog } from './ScanMatchChoiceDialog';
 
 interface StockScannerProps {
   stockItems: any[];
@@ -45,6 +47,8 @@ interface ScannedOperation {
   status: 'pending' | 'completed' | 'error';
   isImported?: boolean;
   sourceBase?: string;
+  /** Why this article was recognised, shown to the user before validating. */
+  matchLabel?: string;
   /** Stable id so a retried operation is never counted twice. */
   movementId: string;
 }
@@ -73,26 +77,19 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
   // États pour la réception d'expéditions
   const [detectedShipment, setDetectedShipment] = useState<any | null>(null);
   const [showShipmentDialog, setShowShipmentDialog] = useState(false);
-  const [currentScannedItem, setCurrentScannedItem] = useState<{ reference: string; name: string } | null>(null);
+  const [currentScannedItem, setCurrentScannedItem] = useState<{ reference: string; name: string; code: string; operation: 'add' | 'remove' } | null>(null);
+  // Articles to choose from when a scanned code does not identify a single one.
+  const [matchChoice, setMatchChoice] = useState<{
+    code: string;
+    operation: 'add' | 'remove';
+    exact: boolean;
+    candidates: CodeMatchCandidate<any>[];
+  } | null>(null);
   
   // Debug logs for dialog state
   console.log('CreateDialog state:', { isCreateDialogOpen, codeToCreate });
 
-  const validateBarcodeFormat = useCallback((code: string): boolean => {
-    if (!code || typeof code !== 'string') return false;
-    const trimmedCode = code.trim();
-    if (trimmedCode.length < 3 || trimmedCode.length > 30) return false;
-    
-    // Accepter les caractères alphanumériques, tirets, points et underscores
-    const validCharsRegex = /^[A-Za-z0-9\-_.]+$/;
-    if (!validCharsRegex.test(trimmedCode)) return false;
-    
-    // Rejeter les codes trop simples
-    const invalidPatterns = [
-      /^0+$/, /^1+$/, /^\d{1,2}$/, /^[A-Z]{1}$/
-    ];
-    return !invalidPatterns.some(pattern => pattern.test(trimmedCode));
-  }, []);
+  const validateBarcodeFormat = useCallback((code: string): boolean => isAcceptableScanCode(code), []);
 
   const enhanceImageForScanning = useCallback((canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => {
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -385,51 +382,55 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
     }
   };
 
-  // Fonction de détection d'expédition en attente
-  const detectShipmentForItem = async (code: string): Promise<any | null> => {
+  // An incoming shipment is offered only when one of its lines carries exactly one of these references.
+  const detectShipmentForItem = async (references: string[]): Promise<any | null> => {
     try {
-      // Rechercher dans shipment_box_items pour trouver les expéditions en attente
-      const { data, error } = await supabase
-        .from('shipment_box_items')
-        .select(`
-          item_reference,
-          item_name,
-          quantity,
-          box:shipment_boxes!inner(
-            preparation:shipment_preparations!inner(
-              id,
-              reference,
-              name,
-              status,
-              total_boxes,
-              total_items,
-              tracking_number,
-              carrier,
-              created_at,
-              source_base:bases!shipment_preparations_source_base_id_fkey(name, location)
+      for (const reference of references) {
+        const { data, error } = await supabase
+          .from('shipment_box_items')
+          .select(`
+            item_reference,
+            item_name,
+            quantity,
+            box:shipment_boxes!inner(
+              preparation:shipment_preparations!inner(
+                id,
+                reference,
+                name,
+                status,
+                total_boxes,
+                total_items,
+                tracking_number,
+                carrier,
+                created_at,
+                source_base:bases!shipment_preparations_source_base_id_fkey(name, location)
+              )
             )
-          )
-        `)
-        .or(`item_reference.ilike.%${code}%,item_name.ilike.%${code}%`)
-        .eq('box.preparation.status', 'shipped')
-        .eq('box.preparation.destination_base_id', activeBaseId);
+          `)
+          .ilike('item_reference', escapeLikePattern(reference))
+          .eq('box.preparation.status', 'shipped')
+          .eq('box.preparation.destination_base_id', activeBaseId)
+          .limit(1);
 
-      if (error) throw error;
+        if (error) throw error;
 
-      if (data && data.length > 0) {
-        const firstMatch = data[0];
-        return {
-          id: firstMatch.box.preparation.id,
-          reference: firstMatch.box.preparation.reference,
-          name: firstMatch.box.preparation.name,
-          source_base: firstMatch.box.preparation.source_base,
-          total_boxes: firstMatch.box.preparation.total_boxes,
-          total_items: firstMatch.box.preparation.total_items,
-          status: firstMatch.box.preparation.status,
-          created_at: firstMatch.box.preparation.created_at,
-          tracking_number: firstMatch.box.preparation.tracking_number,
-          carrier: firstMatch.box.preparation.carrier,
-        };
+        const firstMatch: any = data?.[0];
+        if (firstMatch) {
+          return {
+            id: firstMatch.box.preparation.id,
+            reference: firstMatch.box.preparation.reference,
+            name: firstMatch.box.preparation.name,
+            source_base: firstMatch.box.preparation.source_base,
+            total_boxes: firstMatch.box.preparation.total_boxes,
+            total_items: firstMatch.box.preparation.total_items,
+            status: firstMatch.box.preparation.status,
+            created_at: firstMatch.box.preparation.created_at,
+            tracking_number: firstMatch.box.preparation.tracking_number,
+            carrier: firstMatch.box.preparation.carrier,
+            item_reference: firstMatch.item_reference,
+            item_name: firstMatch.item_name,
+          };
+        }
       }
 
       return null;
@@ -443,7 +444,7 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
   const receiveScannedItem = async (code: string, shipment: any) => {
     try {
       // 1. Trouver l'article dans shipment_box_items
-      const { data: itemData, error: itemError } = await supabase
+      const { data: itemRows, error: itemError } = await supabase
         .from('shipment_box_items')
         .select(`
           *,
@@ -453,11 +454,13 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
             preparation_id
           )
         `)
-        .or(`item_reference.ilike.%${code}%,item_name.ilike.%${code}%`)
+        .ilike('item_reference', escapeLikePattern(code))
         .eq('box.preparation_id', shipment.id)
-        .single();
+        .limit(1);
 
       if (itemError) throw itemError;
+      const itemData: any = itemRows?.[0];
+      if (!itemData) throw new Error("Cet article ne figure pas dans l'expédition.");
 
       // 2. Vérifier si déjà reçu
       const { data: existingReception, error: checkError } = await supabase
@@ -575,135 +578,76 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
     }
   };
 
-  const processScannedCode = async (code: string, operation: 'add' | 'remove') => {
-    console.log('🔍 Processing scanned code:', code, 'Operation:', operation);
-    const trimmedCode = code.trim();
-    let matchType = '';
-    let isImported = false;
-    let sourceBase = '';
-    
-    // NOUVEAU : Détecter si l'article fait partie d'une expédition en attente (seulement pour ADD)
-    if (operation === 'add') {
-      const shipment = await detectShipmentForItem(trimmedCode);
-      if (shipment) {
-        console.log('📦 Expédition détectée:', shipment);
-        setDetectedShipment(shipment);
-        setCurrentScannedItem({
-          reference: trimmedCode,
-          name: shipment.name,
-        });
-        setShowShipmentDialog(true);
-        return; // Pause le workflow normal
-      }
-    }
-    
-    console.log('📦 Available stock items:', stockItems.length);
-    
-    // 1. Recherche locale d'abord - PRIORITÉ AU CODE-BARRES
-    // a) Recherche par code-barres exact (priorité absolue)
-    let stockItem = stockItems.find(item => 
-      [item.barcode, item.catalogBarcode].some((candidate: string | undefined) => candidate && candidate.trim().toLowerCase() === trimmedCode.toLowerCase())
-    );
-    if (stockItem) {
-      matchType = 'Code-barres exact';
-    }
-    
-    // b) Recherche par référence exacte
-    if (!stockItem) {
-      stockItem = stockItems.find(item => 
-        item.reference && item.reference.toLowerCase() === trimmedCode.toLowerCase()
-      );
-      if (stockItem) {
-        matchType = 'Référence exacte (local)';
-      }
-    }
-    
-    // c) Recherche par référence partielle
-    if (!stockItem) {
-      stockItem = stockItems.find(item => 
-        item.reference && 
-        item.reference.toLowerCase().includes(trimmedCode.toLowerCase()) &&
-        trimmedCode.length >= 3
-      );
-      if (stockItem) {
-        matchType = 'Référence partielle (local)';
-      }
-    }
-    
-    // d) Recherche par nom d'article
-    if (!stockItem) {
-      stockItem = stockItems.find(item => 
-        item.name.toLowerCase().includes(trimmedCode.toLowerCase()) &&
-        trimmedCode.length >= 3
-      );
-      if (stockItem) {
-        matchType = 'Nom d\'article (local)';
-      }
-    }
-
-    // 2. The scanner list already holds the whole shared catalog for the active base.
-
-    // 3. Recherche approximative locale si toujours pas trouvé
-    if (!stockItem && trimmedCode.length >= 5) {
-      const codeBase = trimmedCode.replace(/[-_.]/g, '').toLowerCase();
-      stockItem = stockItems.find(item => {
-        if (!item.reference) return false;
-        const refBase = item.reference.replace(/[-_.]/g, '').toLowerCase();
-        return refBase.includes(codeBase) || codeBase.includes(refBase);
-      });
-      if (stockItem && !isImported) {
-        matchType = 'Référence similaire (local)';
-      }
-    }
-
-    // 4. Si toujours pas trouvé, proposer la création
-    if (!stockItem && !canCreateArticles) {
+  const openCreateOrReject = (code: string) => {
+    if (!canCreateArticles) {
       toast({
         title: 'Article inconnu du catalogue',
-        description: `Aucune référence ne correspond à « ${trimmedCode} ». Demandez sa création à une personne autorisée.`,
+        description: `Aucune référence ne correspond à « ${code} ». Demandez sa création à une personne autorisée.`,
         variant: 'destructive'
       });
       return;
     }
+    setCodeToCreate(code);
+    setIsCreateDialogOpen(true);
+  };
 
-    if (!stockItem) {
-      console.log('❌ No stock item found, opening create dialog');
-      console.log('Setting codeToCreate to:', trimmedCode);
-      setCodeToCreate(trimmedCode);
-      setIsCreateDialogOpen(true);
-      console.log('CreateDialog should be open now');
-      return;
-    }
-
-    console.log('✅ Stock item found:', stockItem.name, 'Match type:', matchType);
-
-    setScannedCode(trimmedCode);
+  const queueOperation = (code: string, operation: 'add' | 'remove', stockItem: any, matchLabel: string) => {
+    setScannedCode('');
     setCurrentOperation(operation);
-    
     const newOperation: ScannedOperation = {
       id: Date.now(),
-      code: trimmedCode,
+      code,
       timestamp: new Date().toISOString(),
       operation,
       quantity: 1,
       stockItem,
       status: 'pending',
-      isImported,
-      sourceBase,
+      matchLabel,
       movementId: crypto.randomUUID()
     };
-    
-    console.log('➕ Adding new operation to list:', newOperation);
-    setOperations(prev => {
-      const newOps = [newOperation, ...prev.slice(0, 9)];
-      console.log('📋 Updated operations list:', newOps.length);
-      return newOps;
-    });
-    
+    setOperations(prev => [newOperation, ...prev.slice(0, 9)]);
     toast({
-      title: isImported ? 'Article importé et trouvé' : 'Article trouvé',
-      description: `${stockItem.name} (${matchType}) - Stock: ${stockItem.quantity}`,
+      title: 'Article reconnu',
+      description: `${stockItem.name} (${matchLabel}) - Stock: ${stockItem.quantity}`,
     });
+  };
+
+  const processScannedCode = async (code: string, operation: 'add' | 'remove', skipShipmentDetection = false) => {
+    const trimmedCode = code.trim();
+    if (!trimmedCode) return;
+
+    // Only an article that is alone in carrying exactly this code is selected automatically.
+    const match = matchStockItemsByCode(stockItems, trimmedCode);
+    const uniqueMatch = match.status === 'unique' ? match.candidates[0] : null;
+
+    // Incoming shipment: exact reference only, never a fragment of a name or code.
+    if (operation === 'add' && !skipShipmentDetection) {
+      const references = Array.from(new Set([trimmedCode, uniqueMatch?.item.reference].filter(Boolean))) as string[];
+      const shipment = await detectShipmentForItem(references);
+      if (shipment) {
+        setDetectedShipment(shipment);
+        setCurrentScannedItem({
+          reference: shipment.item_reference,
+          name: shipment.item_name || uniqueMatch?.item.name || shipment.name,
+          code: trimmedCode,
+          operation,
+        });
+        setShowShipmentDialog(true);
+        return; // Pause le workflow normal
+      }
+    }
+
+    if (uniqueMatch) {
+      queueOperation(trimmedCode, operation, uniqueMatch.item, CODE_MATCH_REASON_LABELS[uniqueMatch.reason]);
+      return;
+    }
+
+    if (match.status === 'ambiguous') {
+      setMatchChoice({ code: trimmedCode, operation, exact: match.exact, candidates: match.candidates });
+      return;
+    }
+
+    openCreateOrReject(trimmedCode);
   };
 
   const handleManualCode = () => {
@@ -1042,6 +986,16 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
                       Stock actuel: {operation.stockItem.quantity} • Code: {operation.code}
                       {operation.sourceBase && ` • Importé de: ${operation.sourceBase}`}
                     </p>
+                    <p className="text-xs text-muted-foreground break-words">
+                      {[
+                        operation.stockItem.reference && `Réf : ${operation.stockItem.reference}`,
+                        operation.stockItem.supplierReference && `Réf fournisseur : ${operation.stockItem.supplierReference}`,
+                        (operation.stockItem.barcode || operation.stockItem.catalogBarcode) && `Code-barres : ${operation.stockItem.barcode || operation.stockItem.catalogBarcode}`,
+                      ].filter(Boolean).join(' • ')}
+                    </p>
+                    {operation.matchLabel && (
+                      <p className="text-xs font-medium mt-1">Reconnu par : {operation.matchLabel}</p>
+                    )}
                   </div>
                   
                   {operation.status === 'pending' && (
@@ -1127,17 +1081,40 @@ export function StockScanner({ stockItems, onRefreshStock, activeBaseId }: Stock
           }
         }}
         onCancelReception={() => {
-          // Continuer avec le workflow normal
-          if (currentScannedItem && currentOperation) {
+          // Continuer en mode stock normal, sans reproposer l'expédition
+          if (currentScannedItem) {
             setShowShipmentDialog(false);
             setDetectedShipment(null);
-            // Traiter en mode stock normal en évitant la re-détection
-            const trimmedCode = currentScannedItem.reference.trim();
-            processScannedCode(trimmedCode, currentOperation);
+            processScannedCode(currentScannedItem.code, currentScannedItem.operation, true);
             setCurrentScannedItem(null);
           }
         }}
       />
+
+      {/* Choix de l'article quand le code ne désigne pas une seule fiche */}
+      {matchChoice && (
+        <ScanMatchChoiceDialog
+          open
+          code={matchChoice.code}
+          exact={matchChoice.exact}
+          candidates={matchChoice.candidates}
+          onSelect={(candidate) => {
+            queueOperation(
+              matchChoice.code,
+              matchChoice.operation,
+              candidate.item,
+              `${CODE_MATCH_REASON_LABELS[candidate.reason]}, choisi manuellement`,
+            );
+            setMatchChoice(null);
+          }}
+          onClose={() => setMatchChoice(null)}
+          onCreate={canCreateArticles ? () => {
+            const code = matchChoice.code;
+            setMatchChoice(null);
+            openCreateOrReject(code);
+          } : undefined}
+        />
+      )}
     </div>
   );
 }

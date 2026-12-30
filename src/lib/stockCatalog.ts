@@ -2,6 +2,7 @@ export interface CatalogLevelLike {
   id: string;
   baseId: string;
   barcode?: string;
+  supplierReference?: string;
   quantity: number;
   minThreshold: number;
   location?: string;
@@ -14,6 +15,7 @@ export interface CatalogProductLike {
   category: string;
   unit: string;
   barcode?: string;
+  supplierReference?: string;
   photoUrl?: string;
   levels: CatalogLevelLike[];
 }
@@ -26,6 +28,7 @@ export interface ScannerCatalogItem {
   reference: string;
   barcode: string;
   catalogBarcode: string;
+  supplierReference: string;
   category: string;
   quantity: number;
   minThreshold: number;
@@ -49,6 +52,7 @@ export function buildScannerCatalog(products: CatalogProductLike[], baseId: stri
       reference: product.reference || '',
       barcode: level?.barcode || product.barcode || '',
       catalogBarcode: product.barcode || '',
+      supplierReference: level?.supplierReference || product.supplierReference || '',
       category: product.category || '',
       quantity: level?.quantity || 0,
       minThreshold: level?.minThreshold || 0,
